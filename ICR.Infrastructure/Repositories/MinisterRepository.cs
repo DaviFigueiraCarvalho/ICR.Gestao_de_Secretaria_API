@@ -179,7 +179,7 @@ namespace ICR.Infra.Data.Repositories
             return ministers.Select(m => MapToResponse(m));
         }
 
-        public async Task<IEnumerable<MinisterRegistrationPendingDTO>> GetPendingRegistrationsAsync()
+        public async Task<IEnumerable<MinisterRegistrationPendingDTO>> GetPendingRegistrationsAsync(int page = 1, int pageSize = 50)
         {
             // Carrega os vínculos sem filtros globais para que um cadastro já
             // existente nunca volte a ser apresentado como pendência.
@@ -198,6 +198,8 @@ namespace ICR.Infra.Data.Repositories
                     (member.Role == MemberRole.Pastor || member.Role == MemberRole.Presbitero) &&
                     !registeredMemberIds.Contains(member.Id))
                 .OrderBy(member => member.Name)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(member => new MinisterRegistrationPendingDTO
                 {
                     MemberId = member.Id,
@@ -212,7 +214,7 @@ namespace ICR.Infra.Data.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<MinisterInsuredListDTO>> GetInsuredAsync()
+        public async Task<IEnumerable<MinisterInsuredListDTO>> GetInsuredAsync(int page = 1, int pageSize = 50)
         {
             var query = BaseQuery()
                 .AsNoTracking()
@@ -220,6 +222,8 @@ namespace ICR.Infra.Data.Repositories
 
             var ministers = await query
                 .OrderBy(m => m.Member!.Name)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return ministers.Select(m => new MinisterInsuredListDTO
@@ -236,7 +240,7 @@ namespace ICR.Infra.Data.Repositories
         // ============================
         // GET BY CHURCH
         // ============================
-        public async Task<IEnumerable<MinisterResponseDTO>> GetByChurchIdAsync(long churchId)
+        public async Task<IEnumerable<MinisterResponseDTO>> GetByChurchIdAsync(long churchId, int page = 1, int pageSize = 50)
         {
             var ministers = await BaseQuery()
                 .AsNoTracking()
@@ -245,6 +249,9 @@ namespace ICR.Infra.Data.Repositories
                     m.Member.Family != null &&
                     m.Member.Family.ChurchId == churchId
                 )
+                .OrderBy(m => m.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return ministers.Select(m => MapToResponse(m));
@@ -253,7 +260,7 @@ namespace ICR.Infra.Data.Repositories
         // ============================
         // BIRTHDAYS
         // ============================
-        public async Task<IEnumerable<MinisterBirthdayDTO>> GetBirthdaysByMonthAsync(int month)
+        public async Task<IEnumerable<MinisterBirthdayDTO>> GetBirthdaysByMonthAsync(int month, int page = 1, int pageSize = 50)
         {
             if (month < 1 || month > 12)
                 return new List<MinisterBirthdayDTO>();
@@ -261,7 +268,9 @@ namespace ICR.Infra.Data.Repositories
             var ministers = await BaseQuery()
                 .AsNoTracking()
                 .Where(m => m.Member != null && m.Member.BirthDate.Month == month)
-                .OrderBy(m => m.Member!.BirthDate.Day)
+                .OrderBy(m => m.Member!.BirthDate.Day).ThenBy(m => m.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return ministers.Select(m => new MinisterBirthdayDTO
@@ -279,7 +288,7 @@ namespace ICR.Infra.Data.Repositories
         // ============================
         // WEDDING ANNIVERSARIES
         // ============================
-        public async Task<IEnumerable<MinisterBirthdayDTO>> GetWeddingAnniversariesByMonthAsync(int month)
+        public async Task<IEnumerable<MinisterBirthdayDTO>> GetWeddingAnniversariesByMonthAsync(int month, int page = 1, int pageSize = 50)
         {
             if (month < 1 || month > 12)
                 return new List<MinisterBirthdayDTO>();
@@ -290,7 +299,9 @@ namespace ICR.Infra.Data.Repositories
                             m.Member.Family != null &&
                             m.Member.Family.WeddingDate.HasValue &&
                             m.Member.Family.WeddingDate.Value.Month == month)
-                .OrderBy(m => m.Member!.Family!.WeddingDate!.Value.Day)
+                .OrderBy(m => m.Member!.Family!.WeddingDate!.Value.Day).ThenBy(m => m.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return ministers.Select(m => new MinisterBirthdayDTO

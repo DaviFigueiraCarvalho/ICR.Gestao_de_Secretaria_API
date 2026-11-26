@@ -69,13 +69,19 @@ namespace ICR.API.Controllers
 
         // GET api/families/wedding/month/6
         [HttpGet("wedding/month/{month:int}")]
-        public async Task<IActionResult> GetByWeddingMonth(int month)
+        public async Task<IActionResult> GetByWeddingMonth(
+            int month,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
             if (month < 1 || month > 12)
                 return BadRequest(new { message = "Invalid month" });
 
             var families = await _repository
-                .GetFamiliesByWeddingBirthdayMonthAsync(month);
+                .GetFamiliesByWeddingBirthdayMonthAsync(month, page, pageQuantity);
 
             return Ok(families);
         }

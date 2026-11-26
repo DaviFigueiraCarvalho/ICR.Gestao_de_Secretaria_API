@@ -120,9 +120,14 @@ namespace ICR.API.Controllers
         }
 
         [HttpGet("roles")]
-        public async Task<ActionResult<IEnumerable<RoleResponseDTO>>> GetAllRoles()
+        public async Task<ActionResult<IEnumerable<RoleResponseDTO>>> GetAllRoles(
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            return Ok(await _repository.GetAllRolesAsync());
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            return Ok(await _repository.GetAllRolesAsync(page, pageQuantity));
         }
 
         [HttpPatch("roles/{id:long}")]
@@ -156,15 +161,27 @@ namespace ICR.API.Controllers
         }
 
         [HttpGet("users/{userId:long}/roles")]
-        public async Task<ActionResult<IEnumerable<RoleResponseDTO>>> GetRolesByUser(long userId)
+        public async Task<ActionResult<IEnumerable<RoleResponseDTO>>> GetRolesByUser(
+            long userId,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            return Ok(await _repository.GetRolesByUserIdAsync(userId));
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            return Ok(await _repository.GetRolesByUserIdAsync(userId, page, pageQuantity));
         }
 
         [HttpGet("roles/{roleId:long}/users")]
-        public async Task<ActionResult<IEnumerable<UserResponseDTO>>> GetUsersByRole(long roleId)
+        public async Task<ActionResult<IEnumerable<UserResponseDTO>>> GetUsersByRole(
+            long roleId,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            return Ok(await _repository.GetUsersByRoleIdAsync(roleId));
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            return Ok(await _repository.GetUsersByRoleIdAsync(roleId, page, pageQuantity));
         }
     }
 }

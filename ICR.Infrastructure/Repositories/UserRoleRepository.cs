@@ -352,9 +352,12 @@ namespace ICR.Infra.Data.Repositories
             };
         }
 
-        public async Task<IEnumerable<RoleResponseDTO>> GetAllRolesAsync()
+        public async Task<IEnumerable<RoleResponseDTO>> GetAllRolesAsync(int page = 1, int pageSize = 50)
         {
             return await _context.Roles
+                .OrderBy(r => r.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(r => new RoleResponseDTO
                 {
                     Id = r.Id,
@@ -477,10 +480,13 @@ namespace ICR.Infra.Data.Repositories
             };
         }
 
-        public async Task<IEnumerable<RoleResponseDTO>> GetRolesByUserIdAsync(long userId)
+        public async Task<IEnumerable<RoleResponseDTO>> GetRolesByUserIdAsync(long userId, int page = 1, int pageSize = 50)
         {
             return await _context.UserRoles
                 .Where(ur => ur.UserId == userId)
+                .OrderBy(ur => ur.RoleId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Include(ur => ur.Role)
                 .Select(ur => new RoleResponseDTO
                 {
@@ -493,10 +499,13 @@ namespace ICR.Infra.Data.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<UserResponseDTO>> GetUsersByRoleIdAsync(long roleId)
+        public async Task<IEnumerable<UserResponseDTO>> GetUsersByRoleIdAsync(long roleId, int page = 1, int pageSize = 50)
         {
             return await _context.UserRoles
                 .Where(ur => ur.RoleId == roleId)
+                .OrderBy(ur => ur.UserId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Include(ur => ur.User)
                 .ThenInclude(u => u.Member)
                 .Select(ur => new UserResponseDTO

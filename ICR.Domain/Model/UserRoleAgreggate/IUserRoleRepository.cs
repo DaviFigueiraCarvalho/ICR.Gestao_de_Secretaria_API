@@ -28,7 +28,7 @@ namespace ICR.Domain.Model.UserRoleAgreggate
         Task<RoleResponseDTO> AddRoleAsync(RoleDTO role);
         Task<RoleResponseDTO?> GetRoleByIdAsync(long roleId);
         Task<RoleResponseDTO?> GetRoleByNameAsync(string name);
-        Task<IEnumerable<RoleResponseDTO>> GetAllRolesAsync();
+        Task<IEnumerable<RoleResponseDTO>> GetAllRolesAsync(int page = 1, int pageSize = 50);
         Task<RoleResponseDTO> UpdateRoleAsync(long roleId, RolePatchDTO role);
         Task<RoleResponseDTO> DeleteRoleAsync(long roleId);
 
@@ -36,7 +36,7 @@ namespace ICR.Domain.Model.UserRoleAgreggate
         Task<UserRoleResponseDTO> AddUserRoleAsync(long userId, long roleId);
         Task<UserRoleResponseDTO> RemoveUserRoleAsync(long userId, long roleId);
 
-        Task<IEnumerable<RoleResponseDTO>> GetRolesByUserIdAsync(long userId);
-        Task<IEnumerable<UserResponseDTO>> GetUsersByRoleIdAsync(long roleId);
+        Task<IEnumerable<RoleResponseDTO>> GetRolesByUserIdAsync(long userId, int page = 1, int pageSize = 50);
+        Task<IEnumerable<UserResponseDTO>> GetUsersByRoleIdAsync(long roleId, int page = 1, int pageSize = 50);
     }
 }

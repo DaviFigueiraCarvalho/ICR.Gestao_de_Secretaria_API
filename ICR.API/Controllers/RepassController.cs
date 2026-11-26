@@ -84,9 +84,15 @@ namespace ICR.API.Controllers
         [HttpGet("church/{churchId:long}")]
         [Authorize]
         [AuthorizeScope(UserModel.UserScope.NATIONAL)]
-        public async Task<ActionResult<IEnumerable<RepassResponseDTO>>> GetByChurch(long churchId)
+        public async Task<ActionResult<IEnumerable<RepassResponseDTO>>> GetByChurch(
+            long churchId,
+            [FromQuery(Name = "pageNumber")] int pageNumber = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var result = await _repository.GetByChurchIdAsync(churchId);
+            if (pageNumber < 1) pageNumber = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var result = await _repository.GetByChurchIdAsync(churchId, pageNumber, pageQuantity);
             return Ok(result);
         }
 
@@ -94,9 +100,15 @@ namespace ICR.API.Controllers
         [HttpGet("reference/{reference:long}")]
         [Authorize]
         [AuthorizeScope(UserModel.UserScope.NATIONAL)]
-        public async Task<ActionResult<IEnumerable<RepassResponseDTO>>> GetByReference(long reference)
+        public async Task<ActionResult<IEnumerable<RepassResponseDTO>>> GetByReference(
+            long reference,
+            [FromQuery(Name = "pageNumber")] int pageNumber = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var result = await _repository.GetByReferenceIdAsync(reference);
+            if (pageNumber < 1) pageNumber = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var result = await _repository.GetByReferenceIdAsync(reference, pageNumber, pageQuantity);
             return Ok(result);
         }
 
@@ -147,9 +159,14 @@ namespace ICR.API.Controllers
         [HttpGet("references")]
         [Authorize]
         [AuthorizeScope(UserModel.UserScope.NATIONAL)]
-        public async Task<ActionResult<IEnumerable<Reference>>> GetAllRefences()
+        public async Task<ActionResult<IEnumerable<Reference>>> GetAllRefences(
+            [FromQuery(Name = "pageNumber")] int pageNumber = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var references = await _repository.GetAllReferencesAsync();
+            if (pageNumber < 1) pageNumber = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var references = await _repository.GetAllReferencesAsync(pageNumber, pageQuantity);
             return Ok(references);
         }
 

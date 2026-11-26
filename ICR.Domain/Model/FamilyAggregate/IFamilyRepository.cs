@@ -12,7 +12,7 @@ namespace ICR.Domain.Model.FamilyAggregate
 
         Task<List<ResponseFamilyDTO>> GetAsync(int pageNumber, int pageQuantity, string? search = null);
 
-        Task<List<ResponseFamilyDTO>> GetFamiliesByWeddingBirthdayMonthAsync(int monthNumber);
+        Task<List<ResponseFamilyDTO>> GetFamiliesByWeddingBirthdayMonthAsync(int monthNumber, int page = 1, int pageSize = 50);
         Task<List<ResponseFamilyDTO>> GetFilteredAsync(
             long? churchId,
             long? cellId,

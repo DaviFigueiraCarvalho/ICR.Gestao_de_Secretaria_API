@@ -60,7 +60,7 @@ namespace ICR.Infra.Data.Repositories
             return member == null ? null : MapToResponse(member);
         }
 
-        public async Task<IEnumerable<MemberResponseDTO>> GetByFamilyAsync(long familyId)
+        public async Task<IEnumerable<MemberResponseDTO>> GetByFamilyAsync(long familyId, int page = 1, int pageSize = 50)
         {
             var members = await _context.Members
                 .Include(m => m.Family).ThenInclude(f => f.Church)
@@ -68,12 +68,15 @@ namespace ICR.Infra.Data.Repositories
                 .Include(m => m.Family).ThenInclude(f => f.Man)
                 .Include(m => m.Family).ThenInclude(f => f.Woman)
                 .Where(m => m.FamilyId == familyId)
+                .OrderBy(m => m.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return members.Select(m => MapToResponse(m));
         }
 
-        public async Task<IEnumerable<MemberResponseDTO>> GetBirthdaysByMonthAsync(int monthNumber, long churchId)
+        public async Task<IEnumerable<MemberResponseDTO>> GetBirthdaysByMonthAsync(int monthNumber, long churchId, int page = 1, int pageSize = 50)
         {
             var members = await _context.Members
                 .Include(m => m.Family).ThenInclude(f => f.Church)
@@ -84,7 +87,9 @@ namespace ICR.Infra.Data.Repositories
                     m.Family.ChurchId == churchId &&
                     m.BirthDate.Month == monthNumber
                 )
-                .OrderBy(m => m.BirthDate.Day)
+                .OrderBy(m => m.BirthDate.Day).ThenBy(m => m.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return members

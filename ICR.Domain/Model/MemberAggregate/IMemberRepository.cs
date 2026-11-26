@@ -5,8 +5,8 @@ public interface IMemberRepository
 {
     Task<IEnumerable<MemberResponseDTO>> GetAllAsync(int page, int pageSize, string? search = null);
     Task<MemberResponseDTO?> GetByIdAsync(long id);
-    Task<IEnumerable<MemberResponseDTO>> GetByFamilyAsync(long familyId);
-    Task<IEnumerable<MemberResponseDTO>> GetBirthdaysByMonthAsync(int month, long churchId);
+    Task<IEnumerable<MemberResponseDTO>> GetByFamilyAsync(long familyId, int page = 1, int pageSize = 50);
+    Task<IEnumerable<MemberResponseDTO>> GetBirthdaysByMonthAsync(int month, long churchId, int page = 1, int pageSize = 50);
     Task<IEnumerable<MemberResponseDTO>> GetFilteredAsync(
         long? federationId,
         long? churchId,

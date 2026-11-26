@@ -100,12 +100,15 @@ namespace ICR.Infra.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<RepassResponseDTO>> GetByChurchIdAsync(long churchId)
+        public async Task<IEnumerable<RepassResponseDTO>> GetByChurchIdAsync(long churchId, int page = 1, int pageSize = 50)
         {
             return await _context.Repasses
                .AsNoTracking()
                .Include(r => r.Church)
                .Where(r => r.ChurchId == churchId)
+               .OrderBy(r => r.Id)
+               .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                .Select(r => new RepassResponseDTO
                {
                    Id = r.Id,
@@ -117,12 +120,15 @@ namespace ICR.Infra.Repositories
                .ToListAsync();
         }
 
-        public async Task<IEnumerable<RepassResponseDTO>> GetByReferenceIdAsync(long reference)
+        public async Task<IEnumerable<RepassResponseDTO>> GetByReferenceIdAsync(long reference, int page = 1, int pageSize = 50)
         {
             return await _context.Repasses
                 .AsNoTracking()
                 .Include(r => r.Church)
                 .Where(r => r.ReferenceId == reference)
+                .OrderBy(r => r.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(r => new RepassResponseDTO
                 {
                     Id = r.Id,
@@ -242,12 +248,14 @@ namespace ICR.Infra.Repositories
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
-        public async Task<IEnumerable<Reference>> GetAllReferencesAsync()
+        public async Task<IEnumerable<Reference>> GetAllReferencesAsync(int page = 1, int pageSize = 50)
         {
             // Retorna tudo, simples, direto, sem frescura
             return await _context.References
                 .AsNoTracking()
                 .OrderBy(r => r.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
         }
 

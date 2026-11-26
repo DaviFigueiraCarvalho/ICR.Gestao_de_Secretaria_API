@@ -61,41 +61,69 @@ namespace ICR.API.Controllers
 
         // GET: api/ministers/pending-registrations
         [HttpGet("pending-registrations")]
-        public async Task<ActionResult<IEnumerable<MinisterRegistrationPendingDTO>>> GetPendingRegistrations()
+        public async Task<ActionResult<IEnumerable<MinisterRegistrationPendingDTO>>> GetPendingRegistrations(
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var members = await _repository.GetPendingRegistrationsAsync();
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var members = await _repository.GetPendingRegistrationsAsync(page, pageQuantity);
             return Ok(members);
         }
 
         // GET: api/ministers/church/{churchId}
         [HttpGet("church/{churchId:long}")]
-        public async Task<ActionResult<IEnumerable<MinisterResponseDTO>>> GetByChurch(long churchId)
+        public async Task<ActionResult<IEnumerable<MinisterResponseDTO>>> GetByChurch(
+            long churchId,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var ministers = await _repository.GetByChurchIdAsync(churchId);
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var ministers = await _repository.GetByChurchIdAsync(churchId, page, pageQuantity);
             return Ok(ministers);
         }
 
         // GET: api/ministers/insured
         [HttpGet("insured")]
-        public async Task<ActionResult<IEnumerable<MinisterInsuredListDTO>>> GetInsured()
+        public async Task<ActionResult<IEnumerable<MinisterInsuredListDTO>>> GetInsured(
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var result = await _repository.GetInsuredAsync();
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var result = await _repository.GetInsuredAsync(page, pageQuantity);
             return Ok(result);
         }
 
         // GET: api/ministers/birthdays/month/5
         [HttpGet("birthdays/month/{month:int}")]
-        public async Task<ActionResult<IEnumerable<MinisterBirthdayDTO>>> GetBirthdays(int month)
+        public async Task<ActionResult<IEnumerable<MinisterBirthdayDTO>>> GetBirthdays(
+            int month,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var result = await _repository.GetBirthdaysByMonthAsync(month);
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var result = await _repository.GetBirthdaysByMonthAsync(month, page, pageQuantity);
             return Ok(result);
         }
 
         // GET: api/ministers/weddings/month/5
         [HttpGet("weddings/month/{month:int}")]
-        public async Task<ActionResult<IEnumerable<MinisterBirthdayDTO>>> GetWeddings(int month)
+        public async Task<ActionResult<IEnumerable<MinisterBirthdayDTO>>> GetWeddings(
+            int month,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            var result = await _repository.GetWeddingAnniversariesByMonthAsync(month);
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            var result = await _repository.GetWeddingAnniversariesByMonthAsync(month, page, pageQuantity);
             return Ok(result);
         }
 

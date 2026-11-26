@@ -126,7 +126,7 @@ namespace ICR.Infra.Data.Repositories
         // =========================
         // GET POR MÊS DE CASAMENTO
         // =========================
-        public async Task<List<ResponseFamilyDTO>> GetFamiliesByWeddingBirthdayMonthAsync(int monthNumber)
+        public async Task<List<ResponseFamilyDTO>> GetFamiliesByWeddingBirthdayMonthAsync(int monthNumber, int page = 1, int pageSize = 50)
         {
             var families = await _context.Families
                 .Include(f => f.Church)
@@ -135,7 +135,9 @@ namespace ICR.Infra.Data.Repositories
                 .Include(f => f.Woman)
                 .Where(f => f.WeddingDate.HasValue &&
                             f.WeddingDate.Value.Month == monthNumber)
-                .OrderBy(f => f.WeddingDate!.Value.Day)
+                .OrderBy(f => f.WeddingDate!.Value.Day).ThenBy(f => f.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             return families.Select(f => MapToResponse(f)).ToList();

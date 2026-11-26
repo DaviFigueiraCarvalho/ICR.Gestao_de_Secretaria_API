@@ -42,18 +42,29 @@ namespace ICR.API.Controllers
 
         // GET: api/members/family/{familyId}
         [HttpGet("family/{familyId}")]
-        public async Task<ActionResult<IEnumerable<MemberResponseDTO>>> GetByFamily(long familyId)
+        public async Task<ActionResult<IEnumerable<MemberResponseDTO>>> GetByFamily(
+            long familyId,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            return Ok(await _repository.GetByFamilyAsync(familyId));
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            return Ok(await _repository.GetByFamilyAsync(familyId, page, pageQuantity));
         }
 
         // GET: api/members/birthdays/{month}/church/{churchId}
         [HttpGet("birthdays/{month}/church/{churchId}")]
         public async Task<ActionResult<IEnumerable<MemberResponseDTO>>> GetBirthdaysByMonth(
             int month,
-            long churchId)
+            long churchId,
+            [FromQuery(Name = "pageNumber")] int page = 1,
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            return Ok(await _repository.GetBirthdaysByMonthAsync(month, churchId));
+            if (page < 1) page = 1;
+            if (pageQuantity < 1) pageQuantity = 50;
+
+            return Ok(await _repository.GetBirthdaysByMonthAsync(month, churchId, page, pageQuantity));
         }
 
         // GET: api/members/filter?federationId=1&churchId=2&cellId=3&pageNumber=1&pageQuantity=50&querySearch=joao
