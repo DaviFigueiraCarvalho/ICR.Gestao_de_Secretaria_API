@@ -45,7 +45,7 @@ namespace ICR.Infra.Repositories
             }
 
 
-            var federation = new Federation(dto.Name, dto.MinisterId);
+            var federation = new Federation(dto.Name, dto.MinisterId, dto.Type);
 
             await _context.Federations.AddAsync(federation);
             await _context.SaveChangesAsync();
@@ -54,6 +54,7 @@ namespace ICR.Infra.Repositories
             {
                 Id = federation.Id,
                 Name = federation.Name,
+                Type = federation.Type,
                 MinisterId = federation.MinisterId,
                 ResultMessage = "Federação criada com sucesso."
             };
@@ -78,6 +79,7 @@ namespace ICR.Infra.Repositories
                 {
                     Id = f.Id,
                     Name = f.Name,
+                    Type = f.Type,
                     MinisterId = f.MinisterId,
                     MinisterName = f.Minister != null ? f.Minister.Member.Name : null
                 })
@@ -103,6 +105,7 @@ namespace ICR.Infra.Repositories
                 {
                     Id = f.Id,
                     Name = f.Name,
+                    Type = f.Type,
                     MinisterId = f.MinisterId,
                     MinisterName = f.Minister != null ? f.Minister.Member.Name : null
                 })
@@ -160,12 +163,18 @@ namespace ICR.Infra.Repositories
                 federation.SetName(dto.Name);
             }
 
+            if (dto.Type.HasValue)
+            {
+                federation.Type = dto.Type.Value;
+            }
+
             await SaveAsync();
 
             return new FederationResponseDTO
             {
                 Id = federation.Id,
                 Name = federation.Name,
+                Type = federation.Type,
                 MinisterId = federation.MinisterId,
                 MinisterName = ministerName,
                 ResultMessage = $"Federação {federation.Name} atualizada com sucesso."

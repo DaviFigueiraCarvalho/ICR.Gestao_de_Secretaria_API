@@ -99,8 +99,8 @@ public class FilteringRepositoriesTests
             .Options;
         var context = new ConnectionContext(options);
 
-        var firstFederation = new Federation("First Federation", null);
-        var secondFederation = new Federation("Second Federation", null);
+        var firstFederation = new Federation("First Federation", null, FederationType.ComissaoFederada);
+        var secondFederation = new Federation("Second Federation", null, FederationType.ComissaoIntegrada);
         context.Federations.AddRange(firstFederation, secondFederation);
         await context.SaveChangesAsync();
 

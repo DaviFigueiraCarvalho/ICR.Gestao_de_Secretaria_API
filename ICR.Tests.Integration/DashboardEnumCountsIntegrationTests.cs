@@ -157,7 +157,7 @@ namespace ICR.Tests.Integration
                 return (federationId, churchId);
             }
 
-            var federation = new Federation("Dashboard Federation", null);
+            var federation = new Federation("Dashboard Federation", null, FederationType.ComissaoFederada);
             context.Federations.Add(federation);
             await context.SaveChangesAsync();
 
@@ -201,7 +201,7 @@ namespace ICR.Tests.Integration
             using var scope = _factory.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ConnectionContext>();
 
-            var federation = new Federation("Empty Federation", null);
+            var federation = new Federation("Empty Federation", null, FederationType.ComissaoFederada);
             context.Federations.Add(federation);
             await context.SaveChangesAsync();
 
