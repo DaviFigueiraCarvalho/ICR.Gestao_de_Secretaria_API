@@ -1,9 +1,8 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.ChurchAggregate;
 using ICR.Domain.Model.FederationAggregate;
 using ICR.Domain.Model.MinisterAggregate;
-using ICRManagement.Domain.DTOs;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,11 +32,7 @@ namespace ICR.Infra.Repositories
                     .FirstOrDefaultAsync(m => m.Id == dto.MinisterId.Value);
 
                 if (minister == null)
-                    return new FederationResponseDTO
-                    {
-                        Id = 0,
-                        ResultMessage = $"O pastor de ID:{dto.MinisterId} não existe"
-                    };
+                    throw new BusinessRuleException($"O pastor de ID:{dto.MinisterId} não existe");
             }
             if(dto.MinisterId==0)
             {
@@ -67,11 +62,8 @@ namespace ICR.Infra.Repositories
                             .FirstOrDefaultAsync(f => f.Id == id);
 
             if (federation == null)
-                return new FederationResponseDTO
-                {
-                    Id = 0,
-                    ResultMessage = $"A federação de ID:{id} não existe"
-                };
+                return null;
+
             return await _context.Federations
                 .Include(f => f.Minister)
                 .Where(f => f.Id == id)
@@ -81,7 +73,7 @@ namespace ICR.Infra.Repositories
                     Name = f.Name,
                     Type = f.Type,
                     MinisterId = f.MinisterId,
-                    MinisterName = f.Minister != null ? f.Minister.Member.Name : null
+                    MinisterName = f.Minister != null ? f.Minister!.Member!.Name : null
                 })
                 .FirstOrDefaultAsync();
         }
@@ -107,7 +99,7 @@ namespace ICR.Infra.Repositories
                     Name = f.Name,
                     Type = f.Type,
                     MinisterId = f.MinisterId,
-                    MinisterName = f.Minister != null ? f.Minister.Member.Name : null
+                    MinisterName = f.Minister != null ? f.Minister!.Member!.Name : null
                 })
                 .ToListAsync();
         }
@@ -119,13 +111,7 @@ namespace ICR.Infra.Repositories
                 .FirstOrDefaultAsync(f => f.Id == id);
 
             if (federation == null)
-            {
-                return new FederationResponseDTO
-                {
-                    Id = 0,
-                    ResultMessage = $"Federação de ID:{id} não encontrada."
-                };
-            }
+            throw new NotFoundException($"Federação de ID:{id} não encontrada.");
 
             string? ministerName = null;
 
@@ -144,16 +130,10 @@ namespace ICR.Infra.Repositories
                         .FirstOrDefaultAsync(m => m.Id == dto.MinisterId.Value);
 
                     if (minister == null)
-                    {
-                        return new FederationResponseDTO
-                        {
-                            Id = federation.Id,
-                            ResultMessage = $"O pastor/presbítero de ID:{dto.MinisterId.Value} não existe"
-                        };
-                    }
+                    throw new BusinessRuleException($"O pastor/presbítero de ID:{dto.MinisterId.Value} não existe");
 
                     federation.SetMinisterId(minister.Id);
-                    ministerName = minister.Member.Name;
+                    ministerName = minister.Member!.Name;
                 }
             }
 
@@ -188,11 +168,7 @@ namespace ICR.Infra.Repositories
             var federation = await _context.Federations
                 .FirstOrDefaultAsync(c => c.Id == id); ;
             if (federation == null)
-                return new FederationResponseDTO
-                {
-                    Id = 0,
-                    ResultMessage = $"Federação de ID:{id} não encontrada."
-                };
+                throw new NotFoundException($"Federação de ID:{id} não encontrada.");
 
             _context.Federations.Remove(federation);
             await SaveAsync();

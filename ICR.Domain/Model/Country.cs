@@ -70,10 +70,10 @@ namespace ICR.Domain.Model
             { "EG", Egypt }, { "NG", Nigeria }, { "KE", Kenya }
         };
 
-        public string Code { get; private set; }              // ISO 3166-1 alpha-2: BR, US, PT
-        public string Name { get; private set; }              // Brasil, Estados Unidos, Portugal
-        public string PhoneCountryCode { get; private set; }  // +55, +1, +351
-        public string CultureCode { get; private set; }       // pt-BR, en-US, pt-PT
+        public string Code { get; private set; } = string.Empty;              // ISO 3166-1 alpha-2: BR, US, PT
+        public string Name { get; private set; } = string.Empty;              // Brasil, Estados Unidos, Portugal
+        public string PhoneCountryCode { get; private set; } = string.Empty;  // +55, +1, +351
+        public string CultureCode { get; private set; } = string.Empty;       // pt-BR, en-US, pt-PT
 
         protected Country() { }
 

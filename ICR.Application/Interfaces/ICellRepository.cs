@@ -1,9 +1,9 @@
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.MemberAggregate;
 
 using System.Collections.Generic;
 
-namespace ICR.Domain.Model.CellAggregate
+namespace ICR.Application.Interfaces
 {
     public interface ICellRepository
     {
@@ -23,7 +23,7 @@ namespace ICR.Domain.Model.CellAggregate
         Task<IEnumerable<CellResponseDTO>> GetByChurchIdAsync(Member leader);
 
         Task<CellResponseDTO> DeleteAsync(long id);
-        Task<CellResponseDTO?> DeleteWithRelationsAsync(long id, long? targetCellId = null);
+        Task<CellResponseDTO> DeleteWithRelationsAsync(long id, long? targetCellId = null);
         Task<CellResponseDTO> UpdateAsync(long id, CellPatchDTO updatedCell);
 
         Task SaveAsync();

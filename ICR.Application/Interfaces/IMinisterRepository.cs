@@ -1,7 +1,7 @@
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using System.Collections.Generic;
 
-namespace ICR.Domain.Model.MinisterAggregate
+namespace ICR.Application.Interfaces
 {
     public interface IMinisterRepository
     {

@@ -1,5 +1,5 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs.UserRole;
+using ICR.Application.DTOs.UserRole;
 using ICR.Domain.Model.UserRoleAgreggate;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
@@ -26,7 +26,7 @@ namespace ICR.Infra.Data.Repositories
                     .FirstOrDefaultAsync(m => m.Id == dto.MemberId);
 
                 if (member == null)
-                    throw new KeyNotFoundException($"Membro de ID:{dto.MemberId} não existe");
+                    throw new BusinessRuleException($"Membro de ID:{dto.MemberId} não existe");
             }
             else
             {
@@ -48,10 +48,7 @@ namespace ICR.Infra.Data.Repositories
             );
 
             if (userExists)
-                return new UserResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new BusinessRuleException("Já existe um usuário com esse username ou para esse membro");
 
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
@@ -100,7 +97,7 @@ namespace ICR.Infra.Data.Repositories
             return await _context.Users
                 .Include(u => u.Member)
                     .ThenInclude(m => m!.Family)
-                        .ThenInclude(f => f.Church)
+                        .ThenInclude(f => f!.Church)
                 .FirstOrDefaultAsync(u => u.Username == normalizedUsername);
         }
 
@@ -136,7 +133,7 @@ namespace ICR.Infra.Data.Repositories
                 var normalizedSearch = search.Trim().ToLower();
                 query = query.Where(u =>
                     u.Username.ToLower().Contains(normalizedSearch) ||
-                    (u.Member != null && u.Member.Name.ToLower().Contains(normalizedSearch)));
+                    (u.Member != null && u.Member!.Name.ToLower().Contains(normalizedSearch)));
             }
 
             return await query
@@ -147,7 +144,7 @@ namespace ICR.Infra.Data.Repositories
                 {
                     Id = u.Id,
                     MemberId = u.MemberId,
-                    MemberName = u.Member != null ? u.Member.Name : "",
+                    MemberName = u.Member != null ? u.Member!.Name : "",
                     Username = u.Username,
                     Scope = u.Scope,
                 })
@@ -169,26 +166,26 @@ namespace ICR.Infra.Data.Repositories
             {
                 query = query.Where(u =>
                     u.Member != null &&
-                    u.Member.Family != null &&
-                    u.Member.Family.ChurchId == churchId.Value);
+                    u.Member!.Family != null &&
+                    u.Member!.Family.ChurchId == churchId.Value);
             }
             if (cellId.HasValue)
             {
                 query = query.Where(u =>
                     u.Member != null &&
-                    u.Member.Family != null &&
-                    u.Member.Family.CellId == cellId.Value);
+                    u.Member!.Family != null &&
+                    u.Member!.Family.CellId == cellId.Value);
             }
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var normalizedSearch = search.Trim().ToLower();
                 query = query.Where(u =>
                     u.Username.ToLower().Contains(normalizedSearch) ||
-                    (u.Member != null && u.Member.Name.ToLower().Contains(normalizedSearch)) ||
-                    (u.Member != null && u.Member.Family != null &&
-                        u.Member.Family.Church.Name.ToLower().Contains(normalizedSearch)) ||
-                    (u.Member != null && u.Member.Family != null &&
-                        u.Member.Family.Cell.Name.ToLower().Contains(normalizedSearch)));
+                    (u.Member != null && u.Member!.Name.ToLower().Contains(normalizedSearch)) ||
+                    (u.Member != null && u.Member!.Family != null &&
+                        u.Member!.Family.Church!.Name.ToLower().Contains(normalizedSearch)) ||
+                    (u.Member != null && u.Member!.Family != null &&
+                        u.Member!.Family.Cell!.Name.ToLower().Contains(normalizedSearch)));
             }
 
             return await query
@@ -199,20 +196,20 @@ namespace ICR.Infra.Data.Repositories
                 {
                     Id = u.Id,
                     MemberId = u.MemberId,
-                    MemberName = u.Member != null ? u.Member.Name : "",
+                    MemberName = u.Member != null ? u.Member!.Name : "",
                     Username = u.Username,
                     Scope = u.Scope,
-                    ChurchId = u.Member != null && u.Member.Family != null
-                        ? u.Member.Family.ChurchId
+                    ChurchId = u.Member != null && u.Member!.Family != null
+                        ? u.Member!.Family.ChurchId
                         : null,
-                    ChurchName = u.Member != null && u.Member.Family != null
-                        ? u.Member.Family.Church.Name
+                    ChurchName = u.Member != null && u.Member!.Family != null
+                        ? u.Member!.Family.Church!.Name
                         : null,
-                    CellId = u.Member != null && u.Member.Family != null
-                        ? u.Member.Family.CellId
+                    CellId = u.Member != null && u.Member!.Family != null
+                        ? u.Member!.Family.CellId
                         : null,
-                    CellName = u.Member != null && u.Member.Family != null
-                        ? u.Member.Family.Cell.Name
+                    CellName = u.Member != null && u.Member!.Family != null
+                        ? u.Member!.Family.Cell!.Name
                         : null,
                 })
                 .ToListAsync();
@@ -225,10 +222,7 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
-                return new UserResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"O usuário de ID:{userId} não existe");
 
             // FK: Member
             if (dto.MemberId.HasValue)
@@ -237,10 +231,7 @@ namespace ICR.Infra.Data.Repositories
                     .AnyAsync(m => m.Id == dto.MemberId.Value);
 
                 if (!memberExists)
-                    return new UserResponseDTO
-                    {
-                        Id = user.Id,
-                    };
+                    throw new BusinessRuleException($"O membro de ID:{dto.MemberId.Value} não existe");
 
                 user.MemberId = dto.MemberId.Value;
             }
@@ -281,10 +272,7 @@ namespace ICR.Infra.Data.Repositories
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
-                return new UserResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"O usuário de ID:{userId} não existe");
 
             _context.Users.Remove(user);
             await _context.SaveChangesAsync();
@@ -375,10 +363,7 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(r => r.Id == roleId);
 
             if (role == null)
-                return new RoleResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"O papel de ID:{roleId} não existe");
 
             if (!string.IsNullOrWhiteSpace(dto.Name))
                 role.Name = dto.Name;
@@ -409,10 +394,7 @@ namespace ICR.Infra.Data.Repositories
         {
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.Id == roleId);
             if (role == null)
-                return new RoleResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"O papel de ID:{roleId} não existe");
 
             _context.Roles.Remove(role);
             await _context.SaveChangesAsync();
@@ -431,15 +413,9 @@ namespace ICR.Infra.Data.Repositories
             var role = await _context.Roles.FindAsync(roleId);
 
             if (user == null)
-                return new UserRoleResponseDTO
-                {
-                    UserId = 0,
-                };
-            if(role == null)
-                return new UserRoleResponseDTO
-                {
-                    RoleId = 0,
-                };
+                throw new NotFoundException($"O usuário de ID:{userId} não existe");
+            if (role == null)
+                throw new NotFoundException($"O papel de ID:{roleId} não existe");
 
             var exists = await _context.UserRoles
                 .AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
@@ -459,6 +435,11 @@ namespace ICR.Infra.Data.Repositories
 
         public async Task<UserRoleResponseDTO> RemoveUserRoleAsync(long userId, long roleId)
         {
+            var user = await _context.Users.FindAsync(userId)
+                ?? throw new NotFoundException($"O usuário de ID:{userId} não existe");
+            var role = await _context.Roles.FindAsync(roleId)
+                ?? throw new NotFoundException($"O papel de ID:{roleId} não existe");
+
             var userRole = await _context.UserRoles
                 .FirstOrDefaultAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
 
@@ -468,15 +449,13 @@ namespace ICR.Infra.Data.Repositories
                 await _context.SaveChangesAsync();
             }
 
-            var user = await _context.Users.FindAsync(userId);
-            var role = await _context.Roles.FindAsync(roleId);
 
             return new UserRoleResponseDTO
             {
                 UserId = userId,
                 RoleId = roleId,
-                UserName = user?.Member.Name ?? "NULL",
-                RoleName = role?.Name ?? "NULL"
+                UserName = user.Username,
+                RoleName = role.Name
             };
         }
 
@@ -507,12 +486,12 @@ namespace ICR.Infra.Data.Repositories
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Include(ur => ur.User)
-                .ThenInclude(u => u.Member)
+                .ThenInclude(u => u!.Member)
                 .Select(ur => new UserResponseDTO
                 {
                     Id = ur.User.Id,
                     MemberId = ur.User.MemberId,
-                    MemberName = ur.User.Member.Name ?? "",
+                    MemberName = ur.User.Member!.Name ?? "",
                     Username = ur.User.Username,
                     Scope = ur.User.Scope,
                 })

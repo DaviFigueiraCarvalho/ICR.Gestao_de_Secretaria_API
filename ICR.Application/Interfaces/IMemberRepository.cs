@@ -1,4 +1,4 @@
-﻿using ICR.Domain.DTOs;
+﻿using ICR.Application.DTOs;
 using ICR.Domain.Model.MemberAggregate;
 
 public interface IMemberRepository

@@ -1,5 +1,5 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model;
 using ICR.Domain.Model.FamilyAggregate;
 using ICR.Domain.Model.MemberAggregate;
@@ -25,13 +25,13 @@ namespace ICR.Infra.Data.Repositories
         {
             var query = _context.Members
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Church)
+                    .ThenInclude(f => f!.Church)
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Cell)
+                    .ThenInclude(f => f!.Cell)
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Man)
+                    .ThenInclude(f => f!.Man)
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Woman)
+                    .ThenInclude(f => f!.Woman)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -51,10 +51,10 @@ namespace ICR.Infra.Data.Repositories
         public async Task<MemberResponseDTO?> GetByIdAsync(long id)
         {
             var member = await _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
-                .Include(m => m.Family).ThenInclude(f => f.Man)
-                .Include(m => m.Family).ThenInclude(f => f.Woman)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Man)
+                .Include(m => m.Family).ThenInclude(f => f!.Woman)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             return member == null ? null : MapToResponse(member);
@@ -63,10 +63,10 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<MemberResponseDTO>> GetByFamilyAsync(long familyId, int page = 1, int pageSize = 50)
         {
             var members = await _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
-                .Include(m => m.Family).ThenInclude(f => f.Man)
-                .Include(m => m.Family).ThenInclude(f => f.Woman)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Man)
+                .Include(m => m.Family).ThenInclude(f => f!.Woman)
                 .Where(m => m.FamilyId == familyId)
                 .OrderBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
@@ -79,12 +79,12 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<MemberResponseDTO>> GetBirthdaysByMonthAsync(int monthNumber, long churchId, int page = 1, int pageSize = 50)
         {
             var members = await _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
-                .Include(m => m.Family).ThenInclude(f => f.Man)
-                .Include(m => m.Family).ThenInclude(f => f.Woman)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Man)
+                .Include(m => m.Family).ThenInclude(f => f!.Woman)
                 .Where(m =>
-                    m.Family.ChurchId == churchId &&
+                    m.Family!.ChurchId == churchId &&
                     m.BirthDate.Month == monthNumber
                 )
                 .OrderBy(m => m.BirthDate.Day).ThenBy(m => m.Id)
@@ -106,10 +106,10 @@ namespace ICR.Infra.Data.Repositories
             string? search = null)
         {
             var query = _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
-                .Include(m => m.Family).ThenInclude(f => f.Man)
-                .Include(m => m.Family).ThenInclude(f => f.Woman)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Man)
+                .Include(m => m.Family).ThenInclude(f => f!.Woman)
                 .AsQueryable();
 
             query = ApplyScopeFilters(query, federationId, churchId, cellId);
@@ -169,9 +169,7 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(f => f.Id == dto.FamilyId);
 
             if (family == null)
-            {
-                return new MemberResponseDTO { Id = 0 };
-            }
+            throw new BusinessRuleException($"A família de ID:{dto.FamilyId} não existe");
 
             Phone? phone = null;
             if (dto.CellPhone != null && 
@@ -184,7 +182,7 @@ namespace ICR.Infra.Data.Repositories
                 }
                 catch (ArgumentException ex)
                 {
-                    throw new ArgumentException($"Telefone inválido: {ex.Message}", ex);
+                    throw new BusinessRuleException($"Telefone inválido: {ex.Message}");
                 }
             }
             else if (dto.CellPhone != null && 
@@ -217,24 +215,22 @@ namespace ICR.Infra.Data.Repositories
             await _context.SaveChangesAsync();
 
             var completeMember = await _context.Members
-                    .Include(m => m.Family).ThenInclude(f => f.Church)
-                    .Include(m => m.Family).ThenInclude(f => f.Cell)
+                    .Include(m => m.Family).ThenInclude(f => f!.Church)
+                    .Include(m => m.Family).ThenInclude(f => f!.Cell)
                     .FirstOrDefaultAsync(m => m.Id == member.Id);
 
             return MapToResponse(completeMember!);
         }
 
-        public async Task<MemberResponseDTO?> UpdateAsync(long id, MemberPatchDTO dto)
+        public async Task<MemberResponseDTO> UpdateAsync(long id, MemberPatchDTO dto)
         {
             var member = await _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (member == null)
-            {
-                return new MemberResponseDTO { Id = 0 };
-            }
+            throw new NotFoundException($"O membro de ID:{id} não existe");
 
             var finalGender = dto.Gender ?? member.Gender;
             var finalBirthDate = dto.BirthDate ?? member.BirthDate;
@@ -285,7 +281,7 @@ namespace ICR.Infra.Data.Repositories
                 }
                 catch (ArgumentException ex)
                 {
-                    throw new ArgumentException($"Telefone inválido: {ex.Message}", ex);
+                    throw new BusinessRuleException($"Telefone inválido: {ex.Message}");
                 }
             }
             else if (dto.CellPhone != null && 
@@ -319,14 +315,12 @@ namespace ICR.Infra.Data.Repositories
         public async Task<MemberResponseDTO> RemoveAsync(long id)
         {
             var member = await _context.Members
-                .Include(m => m.Family).ThenInclude(f => f.Church)
-                .Include(m => m.Family).ThenInclude(f => f.Cell)
+                .Include(m => m.Family).ThenInclude(f => f!.Church)
+                .Include(m => m.Family).ThenInclude(f => f!.Cell)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (member == null)
-            {
-                return null!;
-            }
+            throw new NotFoundException($"O membro de ID:{id} não existe");
 
             _context.Members.Remove(member);
             await _context.SaveChangesAsync();
@@ -341,17 +335,17 @@ namespace ICR.Infra.Data.Repositories
         {
             if (cellId.HasValue)
             {
-                query = query.Where(m => m.Family != null && m.Family.CellId == cellId.Value);
+                query = query.Where(m => m.Family != null && m.Family!.CellId == cellId.Value);
             }
 
             if (churchId.HasValue)
             {
-                query = query.Where(m => m.Family != null && m.Family.ChurchId == churchId.Value);
+                query = query.Where(m => m.Family != null && m.Family!.ChurchId == churchId.Value);
             }
 
             if (federationId.HasValue)
             {
-                query = query.Where(m => m.Family != null && m.Family.Church != null && m.Family.Church.FederationId == federationId.Value);
+                query = query.Where(m => m.Family != null && m.Family!.Church != null && m.Family!.Church.FederationId == federationId.Value);
             }
 
             return query;
@@ -365,11 +359,11 @@ namespace ICR.Infra.Data.Repositories
             {
                 if (m.Gender == GenderType.HOMEM)
                 {
-                    spouseName = m.Family.Woman?.Name;
+                    spouseName = m.Family!.Woman?.Name;
                 }
                 else if (m.Gender == GenderType.MULHER)
                 {
-                    spouseName = m.Family.Man?.Name;
+                    spouseName = m.Family!.Man?.Name;
                 }
             }
 

@@ -1,5 +1,4 @@
-﻿using ICR.Domain.DTOs;
-using ICR.Domain.Model.DashboardAggregate;
+﻿using ICR.Application.DTOs;
 using ICR.Domain.Model.CellAggregate;
 using ICR.Domain.Model.MemberAggregate;
 using ICR.Infra;
@@ -18,7 +17,7 @@ namespace ICR.Infra.Data.Repositories
             return _context.Members
                 .AsNoTracking()
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Church);
+                    .ThenInclude(f => f!.Church);
         }
 
         private static IEnumerable<EnumCountResponseDTO> BuildEnumCounts<TEnum>(
@@ -74,10 +73,10 @@ namespace ICR.Infra.Data.Repositories
             return new DashboardStatsDTO
             {
                 TotalChurches = await _context.Churches.CountAsync(c => c.FederationId == federationId),
-                TotalFamilies = await _context.Families.CountAsync(f => f.Church.FederationId == federationId),
-                TotalCells = await _context.Cells.CountAsync(c => c.Church.FederationId == federationId && c.Type == Cell.CellType.Celula),
-                TotalMissionaryCommunities = await _context.Cells.CountAsync(c => c.Church.FederationId == federationId && c.Type == Cell.CellType.ComunidadeMissionaria),
-                TotalMembers = await _context.Members.CountAsync(m => m.Family.Church.FederationId == federationId)
+                TotalFamilies = await _context.Families.CountAsync(f => f.Church!.FederationId == federationId),
+                TotalCells = await _context.Cells.CountAsync(c => c.Church!.FederationId == federationId && c.Type == Cell.CellType.Celula),
+                TotalMissionaryCommunities = await _context.Cells.CountAsync(c => c.Church!.FederationId == federationId && c.Type == Cell.CellType.ComunidadeMissionaria),
+                TotalMembers = await _context.Members.CountAsync(m => m.Family!.Church.FederationId == federationId)
             };
         }
 
@@ -87,7 +86,7 @@ namespace ICR.Infra.Data.Repositories
             {
                 TotalFamilies = await _context.Families.CountAsync(f => f.ChurchId == churchId),
                 TotalCells = await _context.Cells.CountAsync(c => c.ChurchId == churchId && c.Type == Cell.CellType.Celula),
-                TotalMembers = await _context.Members.CountAsync(m => m.Family.ChurchId == churchId),
+                TotalMembers = await _context.Members.CountAsync(m => m.Family!.ChurchId == churchId),
                 TotalMissionaryCommunities = await _context.Cells.CountAsync(c => c.ChurchId == churchId && c.Type == Cell.CellType.ComunidadeMissionaria)
             };
         }
@@ -100,7 +99,7 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<EnumCountResponseDTO>> GetClassCountsFederationAsync(long federationId)
         {
             var query = BaseMemberQuery()
-                .Where(m => m.Family.Church.FederationId == federationId);
+                .Where(m => m.Family!.Church.FederationId == federationId);
 
             return await BuildEnumCountsAsync(query, m => m.Class);
         }
@@ -108,7 +107,7 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<EnumCountResponseDTO>> GetClassCountsChurchAsync(long churchId)
         {
             var query = BaseMemberQuery()
-                .Where(m => m.Family.ChurchId == churchId);
+                .Where(m => m.Family!.ChurchId == churchId);
 
             return await BuildEnumCountsAsync(query, m => m.Class);
         }
@@ -121,7 +120,7 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<EnumCountResponseDTO>> GetMemberRoleCountsFederationAsync(long federationId)
         {
             var query = BaseMemberQuery()
-                .Where(m => m.Family.Church.FederationId == federationId);
+                .Where(m => m.Family!.Church.FederationId == federationId);
 
             return await BuildEnumCountsAsync(query, m => m.Role);
         }
@@ -129,7 +128,7 @@ namespace ICR.Infra.Data.Repositories
         public async Task<IEnumerable<EnumCountResponseDTO>> GetMemberRoleCountsChurchAsync(long churchId)
         {
             var query = BaseMemberQuery()
-                .Where(m => m.Family.ChurchId == churchId);
+                .Where(m => m.Family!.ChurchId == churchId);
 
             return await BuildEnumCountsAsync(query, m => m.Role);
         }

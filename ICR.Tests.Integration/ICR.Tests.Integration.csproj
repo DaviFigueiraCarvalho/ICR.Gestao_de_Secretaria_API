@@ -27,4 +27,8 @@
     <ProjectReference Include="..\ICR.Infrastructure\ICR.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="ICR.Application.Interfaces" />
+  </ItemGroup>
+
 </Project>

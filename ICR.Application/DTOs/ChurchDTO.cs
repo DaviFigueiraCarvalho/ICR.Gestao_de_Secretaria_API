@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 using static AddressDTO;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class ChurchDTO
     {

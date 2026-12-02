@@ -10,10 +10,10 @@ namespace ICR.Domain.Model.UserRoleAgreggate
     {
         [ForeignKey("UserId")]
         public long UserId { get; set; }
-        public User User { get; set; } 
+        public User User { get; set; } = null!;
         [ForeignKey("RoleId")]
         public long RoleId { get; set; }
-        public Role Role { get; set; }
+        public Role Role { get; set; } = null!;
 
         public UserRole() { }
         public UserRole(long id, long userId, long roleId)

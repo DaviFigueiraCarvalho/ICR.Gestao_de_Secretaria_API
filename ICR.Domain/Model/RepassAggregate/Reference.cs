@@ -9,7 +9,7 @@ namespace ICR.Domain.Model.RepassAggregate
     {
         public long Id { get; set; }
 
-        public string Name { get; private set; }          // ex: ABR-26
+        public string Name { get; private set; } = string.Empty;          // ex: ABR-26
         public DateTime CompetenceDate { get; private set; }
         public DateTime CreatedAt { get; private set; }
 

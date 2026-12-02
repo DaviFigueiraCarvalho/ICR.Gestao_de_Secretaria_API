@@ -18,6 +18,8 @@ namespace ICR.Tests.Integration
             _factory = factory;
             // Cria um HttpClient apontando para a API hospedada em memória
             _client = factory.CreateClient();
+            // IP único por teste: o rate limit do login é por IP e senão os testes da mesma classe se bloqueiam
+            _client.DefaultRequestHeaders.Add("X-Test-Ip", Guid.NewGuid().ToString());
         }
 
         /// <summary>

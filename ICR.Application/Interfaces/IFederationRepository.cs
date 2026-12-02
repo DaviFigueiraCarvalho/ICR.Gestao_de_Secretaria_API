@@ -1,9 +1,9 @@
 ﻿using ICR.Domain.Model.ChurchAggregate;
 using ICR.Domain.Model.MemberAggregate;
-using ICRManagement.Domain.DTOs;
+using ICR.Application.DTOs;
 using System.Collections.Generic;
 
-namespace ICR.Domain.Model.FederationAggregate
+namespace ICR.Application.Interfaces
 {
     public interface IFederationRepository
     {

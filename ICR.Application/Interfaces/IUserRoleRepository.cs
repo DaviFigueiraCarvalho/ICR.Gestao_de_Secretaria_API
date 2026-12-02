@@ -1,8 +1,9 @@
-﻿using ICR.Domain.DTOs.UserRole;
+using ICR.Domain.Model.UserRoleAgreggate;
+﻿using ICR.Application.DTOs.UserRole;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace ICR.Domain.Model.UserRoleAgreggate
+namespace ICR.Application.Interfaces
 {
     public interface IUserRoleRepository
     {

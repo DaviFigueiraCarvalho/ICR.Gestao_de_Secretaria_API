@@ -1,6 +1,6 @@
 using ICR.API.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.RepassAggregate;
 using ICR.Domain.Model.UserRoleAgreggate;
 using Microsoft.AspNetCore.Mvc;
@@ -36,16 +36,8 @@ namespace ICR.API.Controllers
         [AuthorizeScope(UserModel.UserScope.NATIONAL)]
         public async Task<ActionResult<ReferenceResponseDTO>> CreateReference([FromBody] ReferenceDTO dto)
         {
-            if (dto == null)
-                return BadRequest("CompetenceDate é obrigatório");
-
-            if (dto.CompetenceDate == default)
-                return BadRequest("CompetenceDate deve ser uma data válida");
-
             var result = await _repository.CreateReferenceAsync(dto);
 
-            if (result.Id == 0)
-                return BadRequest(result);
 
             return CreatedAtAction(nameof(GetReferenceById), new { id = result.Id }, result);
         }
@@ -73,9 +65,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery] string? search = null)
         {
-            if (pageNumber < 1) pageNumber = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetAllAsync(pageNumber, pageQuantity, search);
             return Ok(result);
         }
@@ -89,9 +78,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int pageNumber = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (pageNumber < 1) pageNumber = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetByChurchIdAsync(churchId, pageNumber, pageQuantity);
             return Ok(result);
         }
@@ -105,9 +91,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int pageNumber = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (pageNumber < 1) pageNumber = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetByReferenceIdAsync(reference, pageNumber, pageQuantity);
             return Ok(result);
         }
@@ -132,11 +115,7 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.UpdateAsync(id, dto);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
-            if (!string.IsNullOrEmpty(result.ResultMessage))
-                return BadRequest(result);
 
             return Ok(result);
         }
@@ -149,8 +128,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.DeleteAsync(id);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
             return Ok(result);
         }
@@ -163,9 +140,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int pageNumber = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (pageNumber < 1) pageNumber = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var references = await _repository.GetAllReferencesAsync(pageNumber, pageQuantity);
             return Ok(references);
         }

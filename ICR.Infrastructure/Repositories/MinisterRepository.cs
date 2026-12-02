@@ -1,4 +1,4 @@
-﻿using ICR.Domain.DTOs;
+﻿using ICR.Application.DTOs;
 using ICR.Domain.Model;
 using ICR.Domain.Model.MinisterAggregate;
 using ICR.Domain.Model.MemberAggregate;
@@ -26,12 +26,12 @@ namespace ICR.Infra.Data.Repositories
         {
             return _context.Ministers
                 .Include(m => m.Member)
-                    .ThenInclude(mem => mem.Family)
-                        .ThenInclude(f => f.Church)
-                            .ThenInclude(c => c.Federation)
+                    .ThenInclude(mem => mem!.Family)
+                        .ThenInclude(f => f!.Church)
+                            .ThenInclude(c => c!.Federation)
                 .Include(m => m.Member)
-                    .ThenInclude(mem => mem.Family)
-                        .ThenInclude(f => f.Woman);
+                    .ThenInclude(mem => mem!.Family)
+                        .ThenInclude(f => f!.Woman);
         }
 
         // ============================
@@ -80,18 +80,18 @@ namespace ICR.Infra.Data.Repositories
         {
             var member = await _context.Members
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Church)
-                        .ThenInclude(c => c.Federation)
+                    .ThenInclude(f => f!.Church)
+                        .ThenInclude(c => c!.Federation)
                 .Include(m => m.Family)
-                    .ThenInclude(f => f.Woman)
+                    .ThenInclude(f => f!.Woman)
                 .FirstOrDefaultAsync(m => m.Id == dto.MemberId);
 
             if (member == null)
-                return new MinisterResponseDTO { Id = 0 };
+                throw new BusinessRuleException($"O membro de ID:{dto.MemberId} não existe");
 
             // Validar CPF (não vazio e apenas dígitos)
             if (string.IsNullOrWhiteSpace(dto.Cpf) || !dto.Cpf.All(char.IsDigit))
-                throw new ArgumentException("CPF inválido");
+                throw new BusinessRuleException("CPF inválido");
 
             // Validar e criar Address se fornecido
             Address? address = null;
@@ -122,7 +122,7 @@ namespace ICR.Infra.Data.Repositories
                     }
                     catch (ArgumentException ex)
                     {
-                        throw new ArgumentException($"Erro ao validar endereço: {ex.Message}", ex);
+                        throw new BusinessRuleException($"Erro ao validar endereço: {ex.Message}");
                     }
                 }
             }
@@ -167,7 +167,7 @@ namespace ICR.Infra.Data.Repositories
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(m => m.Member.Name.ToLower().Contains(search.ToLower()));
+                query = query.Where(m => m.Member!.Name.ToLower().Contains(search.ToLower()));
             }
 
             var ministers = await query
@@ -193,7 +193,7 @@ namespace ICR.Infra.Data.Repositories
             return await _context.Members
                 .AsNoTracking()
                 .Include(member => member.Family)
-                    .ThenInclude(family => family.Church)
+                    .ThenInclude(family => family!.Church)
                 .Where(member =>
                     (member.Role == MemberRole.Pastor || member.Role == MemberRole.Presbitero) &&
                     !registeredMemberIds.Contains(member.Id))
@@ -204,8 +204,8 @@ namespace ICR.Infra.Data.Repositories
                 {
                     MemberId = member.Id,
                     MemberName = member.Name,
-                    ChurchName = member.Family != null && member.Family.Church != null
-                        ? member.Family.Church.Name
+                    ChurchName = member.Family != null && member.Family!.Church != null
+                        ? member.Family!.Church.Name
                         : string.Empty,
                     MemberRole = (int)member.Role,
                     MemberRoleName = member.Role == MemberRole.Pastor ? "Pastor" : "Presbítero",
@@ -246,8 +246,8 @@ namespace ICR.Infra.Data.Repositories
                 .AsNoTracking()
                 .Where(m =>
                     m.Member != null &&
-                    m.Member.Family != null &&
-                    m.Member.Family.ChurchId == churchId
+                    m.Member!.Family != null &&
+                    m.Member!.Family.ChurchId == churchId
                 )
                 .OrderBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
@@ -267,7 +267,7 @@ namespace ICR.Infra.Data.Repositories
 
             var ministers = await BaseQuery()
                 .AsNoTracking()
-                .Where(m => m.Member != null && m.Member.BirthDate.Month == month)
+                .Where(m => m.Member != null && m.Member!.BirthDate.Month == month)
                 .OrderBy(m => m.Member!.BirthDate.Day).ThenBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -276,12 +276,12 @@ namespace ICR.Infra.Data.Repositories
             return ministers.Select(m => new MinisterBirthdayDTO
             {
                 Name = m.Member!.Name,
-                ChurchName = m.Member.Family?.Church?.Name ?? string.Empty,
+                ChurchName = m.Member!.Family?.Church?.Name ?? string.Empty,
                 Type = "BIRTHDAY",
-                MemberRole = (int)m.Member.Role,
-                MemberRoleName = m.Member.Role == MemberRole.Pastor ? "Pastor" : "Presbítero",
-                Phone = PhoneResponseDTO.FromEntity(m.Member.CellPhone),
-                Birthday = m.Member.BirthDate
+                MemberRole = (int)m.Member!.Role,
+                MemberRoleName = m.Member!.Role == MemberRole.Pastor ? "Pastor" : "Presbítero",
+                Phone = PhoneResponseDTO.FromEntity(m.Member!.CellPhone),
+                Birthday = m.Member!.BirthDate
             }).ToList();
         }
 
@@ -296,9 +296,9 @@ namespace ICR.Infra.Data.Repositories
             var ministers = await BaseQuery()
                 .AsNoTracking()
                 .Where(m => m.Member != null &&
-                            m.Member.Family != null &&
-                            m.Member.Family.WeddingDate.HasValue &&
-                            m.Member.Family.WeddingDate.Value.Month == month)
+                            m.Member!.Family != null &&
+                            m.Member!.Family.WeddingDate.HasValue &&
+                            m.Member!.Family.WeddingDate.Value.Month == month)
                 .OrderBy(m => m.Member!.Family!.WeddingDate!.Value.Day).ThenBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -307,13 +307,13 @@ namespace ICR.Infra.Data.Repositories
             return ministers.Select(m => new MinisterBirthdayDTO
             {
                 Name = m.Member!.Name,
-                ChurchName = m.Member.Family?.Church?.Name ?? string.Empty,
+                ChurchName = m.Member!.Family?.Church?.Name ?? string.Empty,
                 Type = "WEDDING",
-                MemberRole = (int)m.Member.Role,
-                MemberRoleName = m.Member.Role == MemberRole.Pastor ? "Pastor" : "Presbítero",
-                Phone = PhoneResponseDTO.FromEntity(m.Member.CellPhone),
-                MemberWifeName = m.Member.Family!.Woman?.Name,
-                Birthday = m.Member.Family.WeddingDate!.Value
+                MemberRole = (int)m.Member!.Role,
+                MemberRoleName = m.Member!.Role == MemberRole.Pastor ? "Pastor" : "Presbítero",
+                Phone = PhoneResponseDTO.FromEntity(m.Member!.CellPhone),
+                MemberWifeName = m.Member!.Family!.Woman?.Name,
+                Birthday = m.Member!.Family.WeddingDate!.Value
             }).ToList();
         }
 
@@ -326,16 +326,16 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (minister == null)
-                return new MinisterResponseDTO { Id = 0 };
+                throw new NotFoundException($"O ministro de ID:{id} não existe");
 
             if (dto.MemberId.HasValue && dto.MemberId.Value != minister.MemberId)
             {
                 var member = await _context.Members
                     .Include(m => m.Family)
-                        .ThenInclude(f => f.Church)
-                            .ThenInclude(c => c.Federation)
+                        .ThenInclude(f => f!.Church)
+                            .ThenInclude(c => c!.Federation)
                     .Include(m => m.Family)
-                        .ThenInclude(f => f.Woman)
+                        .ThenInclude(f => f!.Woman)
                     .FirstOrDefaultAsync(m => m.Id == dto.MemberId.Value);
 
                 if (member == null)
@@ -393,7 +393,7 @@ namespace ICR.Infra.Data.Repositories
                     }
                     catch (ArgumentException ex)
                     {
-                        throw new ArgumentException($"Erro ao validar endereço: {ex.Message}", ex);
+                        throw new BusinessRuleException($"Erro ao validar endereço: {ex.Message}");
                     }
                 }
                 else
@@ -419,7 +419,7 @@ namespace ICR.Infra.Data.Repositories
             var minister = await _context.Ministers.FirstOrDefaultAsync(m => m.Id == id);
 
             if (minister == null)
-                return new MinisterResponseDTO { Id = 0 };
+                throw new NotFoundException($"O ministro de ID:{id} não existe");
 
             _context.Ministers.Remove(minister);
             await _context.SaveChangesAsync();

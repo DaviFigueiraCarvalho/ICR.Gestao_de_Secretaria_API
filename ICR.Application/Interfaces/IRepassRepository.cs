@@ -1,7 +1,8 @@
-using ICR.Domain.DTOs;
+using ICR.Domain.Model.RepassAggregate;
+using ICR.Application.DTOs;
 using System.Collections.Generic;
 
-namespace ICR.Domain.Model.RepassAggregate
+namespace ICR.Application.Interfaces
 {
     public interface IRepassRepository
     {

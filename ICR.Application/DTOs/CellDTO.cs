@@ -6,11 +6,11 @@
     using System.Text;
 using static ICR.Domain.Model.CellAggregate.Cell;
 
-    namespace ICR.Domain.DTOs
+    namespace ICR.Application.DTOs
     {
         public class CellDTO
         {
-            public string Name { get; set; }
+            public string Name { get; set; } = string.Empty;
             public CellType Type { get; set; }
             public long ChurchId { get; set; }
             public long? ResponsibleId { get; set; }
@@ -20,7 +20,7 @@ using static ICR.Domain.Model.CellAggregate.Cell;
         public class CellResponseDTO
         {
             public long Id { get;  set; }
-            public string Name { get; set; }
+            public string Name { get; set; } = string.Empty;
             public CellType Type { get; set; }
             public string TypeName => Type switch
             {
@@ -29,7 +29,7 @@ using static ICR.Domain.Model.CellAggregate.Cell;
                 _ => "Desconecido"
             };
             public long ChurchId { get; set; }
-            public string ChurchName { get; set; }
+            public string? ChurchName { get; set; }
             public long? ResponsibleId { get; set; }
             public string? ResponsibleName { get; set; }
             // ResultMessage removed: use HTTP ProblemDetails or exceptions for failures

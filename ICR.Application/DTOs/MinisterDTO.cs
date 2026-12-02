@@ -5,15 +5,15 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 using static AddressDTO;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class MinisterRegistrationPendingDTO
     {
         public long MemberId { get; set; }
-        public string MemberName { get; set; } = string.Empty;
-        public string ChurchName { get; set; } = string.Empty;
+        public string? MemberName { get; set; }
+        public string? ChurchName { get; set; }
         public int MemberRole { get; set; }
-        public string MemberRoleName { get; set; } = string.Empty;
+        public string? MemberRoleName { get; set; }
         public PhoneResponseDTO? Phone { get; set; }
     }
 
@@ -63,7 +63,7 @@ namespace ICR.Domain.DTOs
     public class MinisterBirthdayDTO
     {
         public string Name { get; set; } = null!;
-        public string ChurchName { get; set; } = string.Empty;
+        public string? ChurchName { get; set; }
         public string Type { get; set; } = null!;
         public int MemberRole { get; set; }
         public string MemberRoleName { get; set; } = null!;

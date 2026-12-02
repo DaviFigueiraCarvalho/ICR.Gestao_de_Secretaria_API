@@ -1,6 +1,6 @@
-﻿using ICR.Domain.DTOs;
+﻿using ICR.Application.DTOs;
 
-namespace ICR.Domain.Model.DashboardAggregate
+namespace ICR.Application.Interfaces
 {
     public interface IDashboardRepository
     {

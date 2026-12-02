@@ -1,5 +1,5 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.CellAggregate;
 using ICR.Domain.Model.ChurchAggregate;
 using ICR.Domain.Model.MemberAggregate;
@@ -26,10 +26,7 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(c => c.Id == dto.ChurchId);
 
             if (church == null)
-                return new CellResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new BusinessRuleException($"A igreja de ID:{dto.ChurchId} não existe");
 
             // Busca responsável
             Member? responsible = null;
@@ -77,9 +74,9 @@ namespace ICR.Infra.Data.Repositories
                     Id = c.Id,
                     Name = c.Name,
                     ChurchId = c.ChurchId,
-                    ChurchName = c.Church != null ? c.Church.Name : null,
+                    ChurchName = c.Church != null ? c.Church!.Name : null,
                     ResponsibleId = c.ResponsibleId,
-                    ResponsibleName = c.Responsible != null ? c.Responsible.Name : null
+                    ResponsibleName = c.Responsible != null ? c.Responsible!.Name : null
                 })
                 .FirstOrDefaultAsync();
         }
@@ -105,9 +102,9 @@ namespace ICR.Infra.Data.Repositories
                     Id = c.Id,
                     Name = c.Name,
                     ChurchId = c.ChurchId,
-                    ChurchName = c.Church != null ? c.Church.Name : null,
+                    ChurchName = c.Church != null ? c.Church!.Name : null,
                     ResponsibleId = c.ResponsibleId,
-                    ResponsibleName = c.Responsible != null ? c.Responsible.Name : null
+                    ResponsibleName = c.Responsible != null ? c.Responsible!.Name : null
                 })
                 .ToListAsync();
         }
@@ -130,7 +127,7 @@ namespace ICR.Infra.Data.Repositories
             }
             if (federationId.HasValue)
             {
-                query = query.Where(c => c.Church != null && c.Church.FederationId == federationId.Value);
+                query = query.Where(c => c.Church != null && c.Church!.FederationId == federationId.Value);
             }
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -148,9 +145,9 @@ namespace ICR.Infra.Data.Repositories
                     Name = c.Name,
                     Type = c.Type,
                     ChurchId = c.ChurchId,
-                    ChurchName = c.Church != null ? c.Church.Name : null,
+                    ChurchName = c.Church != null ? c.Church!.Name : null,
                     ResponsibleId = c.ResponsibleId,
-                    ResponsibleName = c.Responsible != null ? c.Responsible.Name : null
+                    ResponsibleName = c.Responsible != null ? c.Responsible!.Name : null
                 })
                 .ToListAsync();
         }
@@ -166,9 +163,9 @@ namespace ICR.Infra.Data.Repositories
                     Id = c.Id,
                     Name = c.Name,
                     ChurchId = c.ChurchId,
-                    ChurchName = c.Church != null ? c.Church.Name : null,
+                    ChurchName = c.Church != null ? c.Church!.Name : null,
                     ResponsibleId = c.ResponsibleId,
-                    ResponsibleName = c.Responsible != null ? c.Responsible.Name : null
+                    ResponsibleName = c.Responsible != null ? c.Responsible!.Name : null
                 })
                 .ToListAsync();
         }
@@ -180,10 +177,7 @@ namespace ICR.Infra.Data.Repositories
 
             if (cell == null)
             {
-                return new CellResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"A célula de ID:{id} não existe");
             }
 
             // Name
@@ -205,10 +199,7 @@ namespace ICR.Infra.Data.Repositories
 
                     if (!responsibleExists)
                     {
-                        return new CellResponseDTO
-                        {
-                            Id = cell.Id,
-                        };
+                        throw new BusinessRuleException($"O responsável de ID:{updatedCell.ResponsibleId.Value} não existe");
                     }
 
                     cell.SetResponsible(updatedCell.ResponsibleId.Value);
@@ -225,10 +216,10 @@ namespace ICR.Infra.Data.Repositories
             };
         }
 
-        public async Task<CellResponseDTO?> DeleteWithRelationsAsync(long id, long? targetCellId = null)
+        public async Task<CellResponseDTO> DeleteWithRelationsAsync(long id, long? targetCellId = null)
         {
             var cell = await _context.Cells.FirstOrDefaultAsync(c => c.Id == id);
-            if (cell == null) return null;
+            if (cell == null) throw new NotFoundException($"A célula de ID:{id} não existe");
 
             var families = await _context.Families.Where(f => f.CellId == id).ToListAsync();
 
@@ -272,10 +263,7 @@ namespace ICR.Infra.Data.Repositories
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (cell == null)
-                return new CellResponseDTO
-                {
-                    Id = 0,
-                };
+                throw new NotFoundException($"A célula de ID:{id} não existe");
 
             _context.Cells.Remove(cell);
             await _context.SaveChangesAsync();

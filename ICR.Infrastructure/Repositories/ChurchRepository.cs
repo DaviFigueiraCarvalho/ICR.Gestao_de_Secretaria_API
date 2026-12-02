@@ -1,5 +1,5 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model;
 using ICR.Domain.Model.CellAggregate;
 using ICR.Domain.Model.ChurchAggregate;
@@ -22,14 +22,14 @@ namespace ICR.Infra.Data.Repositories
             _context = context;
         }
 
-        public async Task<ChurchResponseDto?> CreateAsync(ChurchDTO dto)
+        public async Task<ChurchResponseDto> CreateAsync(ChurchDTO dto)
         {
             // Busca Federação
             var federation = await _context.Federations
                 .FirstOrDefaultAsync(f => f.Id == dto.FederationId);
 
             if (federation == null)
-                throw new KeyNotFoundException($"A federação de ID:{dto.FederationId} não existe");
+                throw new BusinessRuleException($"A federação de ID:{dto.FederationId} não existe");
 
             // Busca Ministro
             Minister? minister = null;
@@ -42,9 +42,9 @@ namespace ICR.Infra.Data.Repositories
                     .FirstOrDefaultAsync(m => m.Id == dto.MinisterId.Value);
 
                 if (minister == null)
-                    throw new KeyNotFoundException($"O pastor de ID:{dto.MinisterId.Value} não existe");
+                    throw new BusinessRuleException($"O pastor de ID:{dto.MinisterId.Value} não existe");
 
-                cellResponsibleId = minister.Member.Id;
+                cellResponsibleId = minister.Member!.Id;
             }
 
             // Validar e criar Address
@@ -64,7 +64,7 @@ namespace ICR.Infra.Data.Repositories
             }
             catch (ArgumentException ex)
             {
-                throw new ArgumentException($"Endereço inválido: {ex.Message}", ex);
+                throw new BusinessRuleException($"Endereço inválido: {ex.Message}");
             }
 
             var church = new Church(
@@ -94,7 +94,7 @@ namespace ICR.Infra.Data.Repositories
                 FederationName = federation.Name,
                 MinisterId = minister?.Id,
                 MinisterName = minister != null
-                    ? $"{minister.Member.Role} {minister.Member.Name}"
+                    ? $"{minister.Member!.Role} {minister.Member!.Name}"
                     : null,
             };
         }
@@ -107,7 +107,7 @@ namespace ICR.Infra.Data.Repositories
                 .Where(c => c.IsActive)
                 .Include(c => c.Federation)
                 .Include(c => c.Minister)
-                    .ThenInclude(m => m.Member)
+                    .ThenInclude(m => m!.Member)
                 .OrderBy(c => c.Id)
                 .Select(c => new ChurchResponseDto
                 {
@@ -115,9 +115,9 @@ namespace ICR.Infra.Data.Repositories
                     Name = c.Name,
                     Address = AddressDTO.FromEntity(c.Address),
                     FederationId = c.FederationId,
-                    FederationName = c.Federation != null ? c.Federation.Name : null,
+                    FederationName = c.Federation != null ? c.Federation!.Name : null,
                     MinisterId = c.MinisterId,
-                    MinisterName = c.Minister != null ? c.Minister.Member.Name : null
+                    MinisterName = c.Minister != null ? c.Minister!.Member!.Name : null
                 })
                 .FirstOrDefaultAsync();
         }
@@ -129,7 +129,7 @@ namespace ICR.Infra.Data.Repositories
                 .Where(c => c.IsActive)
                 .Include(c => c.Federation)
                 .Include(c => c.Minister)
-                    .ThenInclude(m => m.Member)
+                    .ThenInclude(m => m!.Member)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -147,9 +147,9 @@ namespace ICR.Infra.Data.Repositories
                     Name = c.Name,
                     Address = AddressDTO.FromEntity(c.Address),
                     FederationId = c.FederationId,
-                    FederationName = c.Federation != null ? c.Federation.Name : null,
+                    FederationName = c.Federation != null ? c.Federation!.Name : null,
                     MinisterId = c.MinisterId,
-                    MinisterName = c.Minister != null ? c.Minister.Member.Name : null
+                    MinisterName = c.Minister != null ? c.Minister!.Member!.Name : null
                 })
                 .ToListAsync();
         }
@@ -166,7 +166,7 @@ namespace ICR.Infra.Data.Repositories
                 .Where(c => c.IsActive && c.FederationId == id)
                 .Include(c => c.Federation)
                 .Include(c => c.Minister)
-                    .ThenInclude(m => m.Member)
+                    .ThenInclude(m => m!.Member)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -185,21 +185,21 @@ namespace ICR.Infra.Data.Repositories
                     Name = c.Name,
                     Address = AddressDTO.FromEntity(c.Address),
                     FederationId = c.FederationId,
-                    FederationName = c.Federation != null ? c.Federation.Name : null,
+                    FederationName = c.Federation != null ? c.Federation!.Name : null,
                     MinisterId = c.MinisterId,
-                    MinisterName = c.Minister != null ? c.Minister.Member.Name : null
+                    MinisterName = c.Minister != null ? c.Minister!.Member!.Name : null
                 })
                 .ToListAsync();
         }
 
 
-        public async Task<ChurchResponseDto?> UpdateAsync(long id, ChurchPatchDTO dto)
+        public async Task<ChurchResponseDto> UpdateAsync(long id, ChurchPatchDTO dto)
         {
             var church = await _context.Churches
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (church == null)
-                return null;
+                throw new NotFoundException($"A igreja de ID:{id} não existe");
 
             Federation? federation = null;
 
@@ -210,7 +210,7 @@ namespace ICR.Infra.Data.Repositories
                     .FirstOrDefaultAsync(f => f.Id == dto.FederationId.Value);
 
                 if (federation == null)
-                    throw new KeyNotFoundException($"A federação de ID:{dto.FederationId.Value} não existe");
+                    throw new BusinessRuleException($"A federação de ID:{dto.FederationId.Value} não existe");
 
                 church.SetFederationId(federation.Id);
             }
@@ -236,7 +236,7 @@ namespace ICR.Infra.Data.Repositories
                         .FirstOrDefaultAsync(m => m.Id == dto.MinisterId.Value);
 
                     if (minister == null)
-                        throw new KeyNotFoundException($"O pastor/presbítero de ID:{dto.MinisterId.Value} não existe");
+                        throw new BusinessRuleException($"O pastor/presbítero de ID:{dto.MinisterId.Value} não existe");
 
                     church.SetMinisterId(minister.Id);
                 }
@@ -257,7 +257,7 @@ namespace ICR.Infra.Data.Repositories
             {
                 try
                 {
-                    var countryCode = dto.Address.CountryCode ?? church.Address.Country.Code;
+                    var countryCode = dto.Address.CountryCode ?? church.Address!.Country!.Code;
                     var postalCode = dto.Address.PostalCode ?? church.Address.PostalCode;
                     var street = dto.Address.Street ?? church.Address.Street;
                     var number = dto.Address.Number ?? church.Address.Number;
@@ -281,7 +281,7 @@ namespace ICR.Infra.Data.Repositories
                 }
                 catch (ArgumentException ex)
                 {
-                    throw new ArgumentException($"Endereço inválido: {ex.Message}", ex);
+                    throw new BusinessRuleException($"Endereço inválido: {ex.Message}");
                 }
             }
 
@@ -296,20 +296,20 @@ namespace ICR.Infra.Data.Repositories
                 FederationName = federation?.Name,
                 MinisterId = church.MinisterId,
                 MinisterName = minister != null
-                    ? $"{minister.Member.Role} {minister.Member.Name}"
+                    ? $"{minister.Member!.Role} {minister.Member!.Name}"
                     : null,
             };
         }
 
 
 
-        public async Task<ChurchResponseDto?> DeactivateAsync(long id)
+        public async Task<ChurchResponseDto> DeactivateAsync(long id)
         {
             var church = await _context.Churches
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (church == null)
-                return null;
+                throw new NotFoundException($"A igreja de ID:{id} não existe");
 
             // Apenas desativa a igreja, mantendo histórico de repasses
             church.Deactivate();

@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using ICRManagement.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.FederationAggregate;
 
 namespace ICR.Application.Mapping

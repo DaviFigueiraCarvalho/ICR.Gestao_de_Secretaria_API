@@ -18,12 +18,11 @@ namespace ICR.Application.Services
             _configuration = configuration;
         }
 
-        public object GenerateToken(User user)
+        public string GenerateToken(User user)
         {
             if (user == null) throw new ArgumentNullException(nameof(user));
 
-            var secret = Environment.GetEnvironmentVariable("JWT_KEY")
-                         ?? _configuration["JWT_KEY"];
+            var secret = _configuration["JWT_KEY"];
 
             if (string.IsNullOrEmpty(secret))
                 throw new InvalidOperationException("JWT secret not configured.");

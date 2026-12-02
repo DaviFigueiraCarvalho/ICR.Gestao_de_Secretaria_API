@@ -1,6 +1,5 @@
 using ICR.API.Authorization;
-using ICR.Domain.DTOs;
-using ICR.Domain.Model.DashboardAggregate;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.UserRoleAgreggate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -1,6 +1,6 @@
 using ICR.Domain.Model;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class PhoneDTO
     {

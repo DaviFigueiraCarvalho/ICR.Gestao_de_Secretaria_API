@@ -13,8 +13,8 @@ namespace ICR.Domain.Model.ChurchAggregate
     {
         [Key]
         public long Id { get; set; }
-        public string Name { get; set; }
-        public Address Address { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public Address Address { get; set; } = null!;
         [ForeignKey("FederationId")]
         public long FederationId { get; set; }
         public Federation? Federation { get; set; }

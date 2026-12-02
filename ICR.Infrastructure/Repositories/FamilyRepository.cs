@@ -1,5 +1,5 @@
 ﻿using ICR.Application.Services;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.FamilyAggregate;
 using ICR.Domain.Model.MemberAggregate;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +37,7 @@ namespace ICR.Infra.Data.Repositories
                 WomanId = family.WomanId,
                 WomanName = family.Woman?.Name,
                 WeddingDate = family.WeddingDate,
-                ResultMessage = message
+                ResultMessage = message ?? string.Empty
             };
         }
 
@@ -48,19 +48,19 @@ namespace ICR.Infra.Data.Repositories
         {
             var church = await _context.Churches.FirstOrDefaultAsync(c => c.Id == dto.ChurchId);
             if (church == null)
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"A igreja de ID:{dto.ChurchId} não existe" };
+                throw new BusinessRuleException($"A igreja de ID:{dto.ChurchId} não existe");
 
             var cell = await _context.Cells.FirstOrDefaultAsync(c => c.Id == dto.CellId);
             if (cell == null)
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"A célula de ID:{dto.CellId} não existe" };
+                throw new BusinessRuleException($"A célula de ID:{dto.CellId} não existe");
 
             if (dto.ManId.HasValue &&
                 !await _context.Members.AnyAsync(m => m.Id == dto.ManId.Value))
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"O membro (pai) de ID:{dto.ManId} não existe" };
+                throw new BusinessRuleException($"O membro (pai) de ID:{dto.ManId} não existe");
 
             if (dto.WomanId.HasValue &&
                 !await _context.Members.AnyAsync(m => m.Id == dto.WomanId.Value))
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"O membro (mãe) de ID:{dto.WomanId} não existe" };
+                throw new BusinessRuleException($"O membro (mãe) de ID:{dto.WomanId} não existe");
 
             DateOnly? weddingDateUtc = dto.WeddingDate.HasValue
                 ? dto.WeddingDate.Value
@@ -167,7 +167,7 @@ namespace ICR.Infra.Data.Repositories
             }
             if (federationId.HasValue)
             {
-                query = query.Where(f => f.Church.FederationId == federationId.Value);
+                query = query.Where(f => f.Church!.FederationId == federationId.Value);
             }
             if (cellId.HasValue)
             {
@@ -195,7 +195,7 @@ namespace ICR.Infra.Data.Repositories
         {
             var family = await _context.Families.FirstOrDefaultAsync(f => f.Id == id);
             if (family == null)
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"A família de ID:{id} não existe" };
+                throw new NotFoundException($"A família de ID:{id} não existe");
 
             if (!string.IsNullOrWhiteSpace(dto.Name))
                 family.SetName(dto.Name);
@@ -217,7 +217,7 @@ namespace ICR.Infra.Data.Repositories
 
             await _context.SaveChangesAsync();
 
-            var updated = await LoadFamilyAsync(id);
+            var updated = await LoadFamilyAsync(id) ?? throw new InvalidOperationException("Família não encontrada após atualização");
             return MapToResponse(updated, $"Família {updated.Name} atualizada com sucesso");
         }
 
@@ -228,7 +228,7 @@ namespace ICR.Infra.Data.Repositories
         {
             var family = await _context.Families.FirstOrDefaultAsync(f => f.Id == id);
             if (family == null)
-                return new ResponseFamilyDTO { Id = 0, ResultMessage = $"A família de ID:{id} não existe" };
+                throw new NotFoundException($"A família de ID:{id} não existe");
 
             _context.Families.Remove(family);
             await _context.SaveChangesAsync();

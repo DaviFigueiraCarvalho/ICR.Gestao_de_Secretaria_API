@@ -11,7 +11,7 @@ namespace ICR.Domain.Model.CellAggregate
     public class Cell:BasicModel
     {
         public long Id { get; set; }
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         public CellType Type { get; set; }
         [ForeignKey("ChurchId")]
         public long ChurchId { get; private set; }

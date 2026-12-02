@@ -4,7 +4,6 @@ using ICR.Application.Mapping;
 using ICR.Application.Services;
 using ICR.Domain.Model;
 using ICR.Domain.Model.CellAggregate;
-using ICR.Domain.Model.DashboardAggregate;
 using ICR.Domain.Model.FamilyAggregate;
 using ICR.Domain.Model.FederationAggregate;
 using ICR.Domain.Model.MinisterAggregate;
@@ -29,13 +28,22 @@ public partial class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.Configuration.AddEnvironmentVariables();
         builder.Services.AddSingleton<TokenService>();
+        builder.Services.AddScoped<AuthService>();
 
         // Add services to the container
-        builder.Services.AddControllers();
+        builder.Services.AddControllers(o => o.Filters.Add<ICR.API.PagingFilter>());
+        builder.Services.AddExceptionHandler<ICR.API.DomainExceptionHandler>();
+        builder.Services.AddProblemDetails();
 
-        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+        // Só confia no X-Forwarded-For vindo de proxies de rede privada (Caddy/Cloudflared no Docker); fora disso o header é ignorado
+        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
         {
-            options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+            o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+            o.ForwardLimit = 1;
+            o.KnownIPNetworks.Clear();
+            o.KnownProxies.Clear();
+            foreach (var net in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7" })
+                o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(net));
         });
 
         builder.Services.AddRateLimiter(options =>
@@ -43,7 +51,7 @@ public partial class Program
             options.RejectionStatusCode = 429;
             options.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                var ip = context.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: ip,
                     factory: partition => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
@@ -57,7 +65,7 @@ public partial class Program
 
             options.AddPolicy("Login", context =>
             {
-                var ip = context.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
                     ip,
                     partition => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
@@ -158,8 +166,7 @@ public partial class Program
                 Database = uri.AbsolutePath.TrimStart('/'),
                 Username = userInfo.Length > 0 ? userInfo[0] : string.Empty,
                 Password = userInfo.Length > 1 ? userInfo[1] : string.Empty,
-                SslMode = SslMode.Require,
-                TrustServerCertificate = true
+                SslMode = SslMode.Require
             };
             connectionString = npgBuilder.ToString();
         }
@@ -290,11 +297,6 @@ AND NOT EXISTS (
                     {
                         logger.LogWarning(ex, "Conflito de objeto já existente durante Migrate(). A API continuará ativa e o banco será tratado como legado.");
                     }
-                }
-
-                if (context.Database.IsRelational())
-                {
-                    context.Database.ExecuteSqlRaw("ALTER TABLE minister ADD COLUMN IF NOT EXISTS \"Insurance\" boolean NOT NULL DEFAULT false;");
                 }
 
                 if (!context.Set<User>().Any())

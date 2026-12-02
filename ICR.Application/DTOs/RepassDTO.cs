@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class RepassDTO
     {
@@ -16,11 +16,12 @@ namespace ICR.Domain.DTOs
     {
         public long Id { get; set; }
         public long ChurchId { get; set; }
-        public string ChurchName { get; set; }
+        public string? ChurchName { get; set; }
+        public string? FederationName { get; set; }
         public long Reference { get; set; }
-        public string ReferenceName { get; set; }
+        public string? ReferenceName { get; set; }
         public decimal Amount { get; set; }
-        public string ResultMessage { get; set; }
+        public string ResultMessage { get; set; } = string.Empty;
 
     }
     public class RepassUpdateDTO

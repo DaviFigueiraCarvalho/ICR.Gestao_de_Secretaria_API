@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model;
 using ICR.Domain.Model.CellAggregate;
 using ICR.Domain.Model.ChurchAggregate;
@@ -157,7 +157,7 @@ namespace ICR.Tests.Integration
                 return (federationId, churchId);
             }
 
-            var federation = new Federation("Dashboard Federation", null, FederationType.ComissaoFederada);
+            var federation = new Federation("Dashboard Federation", null, FederationType.AreaFederada);
             context.Federations.Add(federation);
             await context.SaveChangesAsync();
 
@@ -201,7 +201,7 @@ namespace ICR.Tests.Integration
             using var scope = _factory.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ConnectionContext>();
 
-            var federation = new Federation("Empty Federation", null, FederationType.ComissaoFederada);
+            var federation = new Federation("Empty Federation", null, FederationType.AreaFederada);
             context.Federations.Add(federation);
             await context.SaveChangesAsync();
 

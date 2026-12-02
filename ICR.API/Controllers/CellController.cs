@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.CellAggregate;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
@@ -25,9 +25,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var cells = await _repository.GetAllAsync(page, pageQuantity, search);
             return Ok(cells);
         }
@@ -41,9 +38,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var cells = await _repository.GetFilteredAsync(
                 federationId,
                 churchId,
@@ -72,8 +66,6 @@ namespace ICR.API.Controllers
 
             var result = await _repository.AddAsync(dto);
 
-            if (result.Id == 0)
-                return BadRequest(result);
 
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -86,8 +78,6 @@ namespace ICR.API.Controllers
 
             var result = await _repository.UpdateAsync(id, dto);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
             return Ok(result);
         }
@@ -97,8 +87,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.DeleteAsync(id);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
             return Ok(result);
         }
@@ -108,8 +96,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.DeleteWithRelationsAsync(id, targetCellId);
 
-            if (result == null || result.Id == 0)
-                return NotFound(new { message = "Cell not found" });
 
             return Ok(new { message = targetCellId.HasValue ? "Cell deleted and relations moved successfully." : "Cell and relations deleted successfully.", data = result });
         }

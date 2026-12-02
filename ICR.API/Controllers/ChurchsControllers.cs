@@ -1,5 +1,5 @@
 using ICR.API.Authorization;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.ChurchAggregate;
 using ICR.Domain.Model.UserRoleAgreggate;
 using Microsoft.AspNetCore.Authorization;
@@ -36,9 +36,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var churches = await _repository.GetAllChurchesAsync(page, pageQuantity, search);
             return Ok(churches.Select(ToPublic));
         }
@@ -63,9 +60,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var churches = await _repository.GetChurchesbyFederationId(
                 federationId,
                 page,
@@ -88,8 +82,6 @@ namespace ICR.API.Controllers
         {
             var updated = await _repository.UpdateAsync(id, dto);
 
-            if (updated == null)
-                return NotFound();
 
             return Ok(updated);
         }
@@ -101,8 +93,6 @@ namespace ICR.API.Controllers
         {
             var deactivated = await _repository.DeactivateAsync(id);
 
-            if (deactivated == null)
-                return NotFound();
 
             return Ok(new { message = "Church deactivated successfully.", data = deactivated });
         }

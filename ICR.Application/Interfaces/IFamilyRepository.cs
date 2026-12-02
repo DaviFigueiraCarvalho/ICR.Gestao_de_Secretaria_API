@@ -1,8 +1,8 @@
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace ICR.Domain.Model.FamilyAggregate
+namespace ICR.Application.Interfaces
 {
     public interface IFamilyRepository
     {

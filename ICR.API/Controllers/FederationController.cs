@@ -1,11 +1,9 @@
 using ICR.API.Authorization;
 using ICR.Domain.Model.FederationAggregate;
 using ICR.Domain.Model.UserRoleAgreggate;
-using ICR.Infra;
-using ICRManagement.Domain.DTOs;
+using ICR.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,9 +40,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var federations = await _repository.GetAllFederationsAsync(page, pageQuantity, search);
             return Ok(federations.Select(f => new { f.Id, f.Name }));
         }
@@ -82,8 +77,6 @@ namespace ICR.API.Controllers
         {
             var deleted = await _repository.DeleteAsync(id);
 
-            if (deleted == null)
-                return NotFound();
 
             return NoContent();
         }

@@ -1,4 +1,4 @@
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class EnumCountResponseDTO
     {

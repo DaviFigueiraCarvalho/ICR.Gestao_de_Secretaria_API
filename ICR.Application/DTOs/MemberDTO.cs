@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
     public class MemberDTO
     {
@@ -42,9 +42,9 @@ namespace ICR.Domain.DTOs
             _ => "Desconhecido"
         };
         public long FamilyId { get; set; }
-        public string FamilyName { get; set; }
-        public string FamilyChurchName  { get; set; }
-        public string FamilyCellName { get; set; }
+        public string? FamilyName { get; set; }
+        public string FamilyChurchName  { get; set; } = string.Empty;
+        public string? FamilyCellName { get; set; }
         public DateOnly BirthDate { get; set; }
         public bool HasBeenMarried { get; set; }
         public string? SpouseName { get; set; }

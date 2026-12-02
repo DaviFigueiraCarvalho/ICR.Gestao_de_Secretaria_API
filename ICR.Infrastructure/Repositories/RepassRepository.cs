@@ -1,4 +1,4 @@
-﻿using ICR.Domain.DTOs;
+﻿using ICR.Application.DTOs;
 using ICR.Domain.Model.RepassAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
@@ -27,11 +27,10 @@ namespace ICR.Infra.Repositories
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.Id == dto.Reference);
             if (church == null)
-                return new RepassResponseDTO
-                {
-                    Id=0,
-                    ResultMessage = $"A igreja de ID:{dto.ChurchId} não existe"
-                };
+                throw new BusinessRuleException($"A igreja de ID:{dto.ChurchId} não existe");
+
+            if (reference == null)
+                throw new BusinessRuleException($"A referência de ID:{dto.Reference} não existe");
 
             var repass = new Repass(
                 churchId: dto.ChurchId,
@@ -82,7 +81,7 @@ namespace ICR.Infra.Repositories
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(r => r.Church.Name.ToLower().Contains(search.ToLower()));
+                query = query.Where(r => r.Church!.Name.ToLower().Contains(search.ToLower()));
             }
 
             return await query
@@ -93,7 +92,7 @@ namespace ICR.Infra.Repositories
                 {
                     Id = r.Id,
                     ChurchId = r.ChurchId,
-                    ChurchName = r.Church.Name,
+                    ChurchName = r.Church!.Name,
                     Reference = r.ReferenceId,
                     Amount = r.Amount
                 })
@@ -113,7 +112,7 @@ namespace ICR.Infra.Repositories
                {
                    Id = r.Id,
                    ChurchId = r.ChurchId,
-                   ChurchName = r.Church.Name,
+                   ChurchName = r.Church!.Name,
                    Reference = r.ReferenceId,
                    Amount = r.Amount
                })
@@ -133,7 +132,8 @@ namespace ICR.Infra.Repositories
                 {
                     Id = r.Id,
                     ChurchId = r.ChurchId,
-                    ChurchName = r.Church.Name,
+                    ChurchName = r.Church!.Name,
+                    FederationName = r.Church!.Federation!.Name,
                     Reference = r.ReferenceId,
                     Amount = r.Amount
                 })
@@ -151,18 +151,25 @@ namespace ICR.Infra.Repositories
             // duplicados, considerando a maior contribuição da igreja.
             var repassesByChurch = await _context.Repasses
                 .AsNoTracking()
-                .Where(repass => repass.ReferenceId == referenceId && repass.Church != null && repass.Church.IsActive)
+                .Where(repass => repass.ReferenceId == referenceId)
                 .GroupBy(repass => repass.ChurchId)
-                .Select(group => new { Amount = group.Max(repass => repass.Amount) })
+                .Select(group => new
+                {
+                    Amount = group.Max(repass => repass.Amount),
+                    IsActive = group.Max(repass => repass.Church!.IsActive ? 1 : 0) == 1
+                })
                 .ToListAsync();
 
+            // Igrejas desativadas contam como repassadas se pagaram na referência,
+            // mas nunca entram nas pendentes.
             var churchesUpToDate = repassesByChurch.Count(repass => repass.Amount > 0);
+            var activeUpToDate = repassesByChurch.Count(repass => repass.Amount > 0 && repass.IsActive);
 
             return new RepassSummaryDTO
             {
                 ReferenceId = referenceId,
                 ChurchesUpToDate = churchesUpToDate,
-                PendingChurches = Math.Max(0, activeChurchesCount - churchesUpToDate),
+                PendingChurches = Math.Max(0, activeChurchesCount - activeUpToDate),
                 TotalRepassed = repassesByChurch.Sum(repass => repass.Amount),
             };
         }
@@ -173,13 +180,7 @@ namespace ICR.Infra.Repositories
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (repass == null)
-            {
-                return new RepassResponseDTO
-                {
-                    Id = 0,
-                    ResultMessage = $"o repasse de ID:{id} não existe"
-                };
-            }
+            throw new NotFoundException($"o repasse de ID:{id} não existe");
 
             // ChurchId só atualiza se vier e se existir
             if (dto.ChurchId.HasValue)
@@ -188,20 +189,14 @@ namespace ICR.Infra.Repositories
                     .AnyAsync(c => c.Id == dto.ChurchId.Value);
 
                 if (!churchExists)
-                {
-                    return new RepassResponseDTO
-                    {
-                        Id = repass.Id,
-                        ResultMessage = $"a church de ID:{dto.ChurchId.Value} não existe"
-                    };
-                }
+                throw new BusinessRuleException($"a church de ID:{dto.ChurchId.Value} não existe");
 
                 repass.SetChurchId(dto.ChurchId.Value);
             }
 
             // Reference opcional
-            if (dto.Reference.HasValue)
-                repass.SetReference(dto.Reference.Value);
+            if (dto.Reference!.HasValue)
+                repass.SetReference(dto.Reference!.Value);
 
             // Amount opcional
             if (dto.Amount.HasValue)
@@ -225,7 +220,7 @@ namespace ICR.Infra.Repositories
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (repass == null)
-                throw new KeyNotFoundException("Repass not found");
+                throw new NotFoundException($"O repasse de ID:{id} não existe");
 
             _context.Repasses.Remove(repass);
             await _context.SaveChangesAsync();
@@ -267,13 +262,7 @@ namespace ICR.Infra.Repositories
                 .FirstOrDefaultAsync(r => r.CompetenceDate.Date == dto.CompetenceDate.Date);
 
             if (existingReference != null)
-            {
-                return new ReferenceResponseDTO
-                {
-                    Id = 0,
-                    ResultMessage = $"Já existe uma referência para {dto.CompetenceDate:MMMM/yyyy}"
-                };
-            }
+            throw new BusinessRuleException($"Já existe uma referência para {dto.CompetenceDate:MMMM/yyyy}");
 
             var reference = new Reference(dto.CompetenceDate);
             _context.References.Add(reference);

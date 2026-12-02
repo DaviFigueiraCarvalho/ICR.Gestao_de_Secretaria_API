@@ -12,13 +12,13 @@ namespace ICR.Domain.Model.FamilyAggregate
     public class Family : BasicModel
     {
         public long Id { get; set; }
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         [ForeignKey(nameof(CellId))]
         public long CellId { get; set; }
-        public Cell Cell { get; set; }
+        public Cell Cell { get; set; } = null!;
         [ForeignKey(nameof(ChurchId))]
         public long ChurchId { get; set; }
-        public Church Church { get; set; }
+        public Church Church { get; set; } = null!;
 
         [ForeignKey(nameof(ManId))]
         public long? ManId { get; set; }

@@ -80,7 +80,7 @@ namespace ICR.Tests.Integration
             // Se o header existir, ele NÂO PODE conter o wildcard "*" ou o site malicioso.
             if (hasAllowOriginHeader)
             {
-                var originValue = string.Join(",", allowOrigins);
+                var originValue = string.Join(",", allowOrigins!);
                 Assert.NotEqual("*", originValue);
                 Assert.NotEqual("https://malicious-hacker-site.com", originValue);
             }

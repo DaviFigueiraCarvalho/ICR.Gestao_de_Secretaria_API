@@ -122,7 +122,8 @@ namespace ICR.Tests.Integration
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenUsuarioComum);
 
             // Act: Tenta acessar endpoint restrito a administradores
-            var response = await _client.GetAsync("/api/federations");
+            // (GET /api/federations é AllowAnonymous para as telas de seleção; o detalhe exige NATIONAL)
+            var response = await _client.GetAsync("/api/federations/1");
 
             // Assert: O status deve ser 403 (Forbidden), indicando que tem conta, mas não tem permissão
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -149,7 +150,7 @@ namespace ICR.Tests.Integration
         // Simulação do retorno do Controller de Auth
         private class AuthResponseSimulada
         {
-            public string Token { get; set; }
+            public string Token { get; set; } = string.Empty;
         }
 
         // Método auxiliar para obter um token rapidamente dado um usuário e senha previstos no banco de dados de testes
@@ -162,7 +163,7 @@ namespace ICR.Tests.Integration
             
             var content = await response.Content.ReadFromJsonAsync<AuthResponseSimulada>();
             // Remove a palavra "Bearer " se ela vir colada no token do backend
-            return content.Token.Replace("Bearer ", "");
+            return content!.Token.Replace("Bearer ", "");
         }
 
         // Cria manualmente um Token JWT estruturalmente correto mas vencido
@@ -181,6 +182,7 @@ namespace ICR.Tests.Integration
                 {
                     new System.Security.Claims.Claim("Name", "expired_user")
                 }),
+                NotBefore = DateTime.UtcNow.AddDays(-2),
                 Expires = DateTime.UtcNow.AddDays(-1), // DATA NO PASSADO
                 SigningCredentials = new Microsoft.IdentityModel.Tokens.SigningCredentials(
                     new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(keyBytes),

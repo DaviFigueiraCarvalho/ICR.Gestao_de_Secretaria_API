@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace ICR.Domain.DTOs
+namespace ICR.Application.DTOs
 {
 
     public class AuthRequestDTO

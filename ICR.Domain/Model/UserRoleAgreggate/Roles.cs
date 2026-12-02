@@ -10,7 +10,7 @@ namespace ICR.Domain.Model.UserRoleAgreggate
     public class Role:BasicModel
     {
         public long Id { get; set; }
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         public UserScope MinimalScope { get; set; }
         public string? Description { get; set; }
         public bool Active { get; set; }

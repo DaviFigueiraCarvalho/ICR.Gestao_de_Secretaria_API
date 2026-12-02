@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 using static ICR.Domain.Model.UserRoleAgreggate.User;
 
-namespace ICR.Domain.DTOs.UserRole
+namespace ICR.Application.DTOs.UserRole
 {
     public class UserDTO
     {

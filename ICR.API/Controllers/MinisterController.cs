@@ -1,5 +1,5 @@
 using ICR.API.Authorization;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.MinisterAggregate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,8 +27,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.AddAsync(minister);
 
-            if (result.Id == 0)
-                return BadRequest(result);
 
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -52,9 +50,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var ministers = await _repository.GetAllAsync(page, pageQuantity, search);
             return Ok(ministers);
         }
@@ -65,9 +60,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var members = await _repository.GetPendingRegistrationsAsync(page, pageQuantity);
             return Ok(members);
         }
@@ -79,9 +71,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var ministers = await _repository.GetByChurchIdAsync(churchId, page, pageQuantity);
             return Ok(ministers);
         }
@@ -92,9 +81,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetInsuredAsync(page, pageQuantity);
             return Ok(result);
         }
@@ -106,9 +92,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetBirthdaysByMonthAsync(month, page, pageQuantity);
             return Ok(result);
         }
@@ -120,9 +103,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var result = await _repository.GetWeddingAnniversariesByMonthAsync(month, page, pageQuantity);
             return Ok(result);
         }
@@ -133,8 +113,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.UpdateAsync(id, dto);
 
-            if (result.Id == 0)
-                return BadRequest(result);
 
             return Ok(result);
         }
@@ -145,8 +123,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.DeleteAsync(id);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
             return Ok(result);
         }

@@ -1,5 +1,5 @@
 using ICR.API.Authorization;
-using ICR.Domain.DTOs.UserRole;
+using ICR.Application.DTOs.UserRole;
 using ICR.Domain.Model.UserRoleAgreggate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,9 +54,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             return Ok(await _repository.GetAllUsersAsync(page, pageQuantity, search));
         }
 
@@ -68,9 +65,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             return Ok(await _repository.GetFilteredUsersAsync(
                 churchId,
                 cellId,
@@ -83,7 +77,6 @@ namespace ICR.API.Controllers
         public async Task<ActionResult<UserResponseDTO>> UpdateUser(long id, UserPatchDTO dto)
         {
             var result = await _repository.UpdateUserAsync(id, dto);
-            if (result.Id == 0) return BadRequest(result);
             return Ok(result);
         }
 
@@ -91,7 +84,6 @@ namespace ICR.API.Controllers
         public async Task<ActionResult<UserResponseDTO>> DeleteUser(long id)
         {
             var result = await _repository.DeleteUserAsync(id);
-            if (result.Id == 0) return NotFound(result);
             return Ok(result);
         }
 
@@ -124,9 +116,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             return Ok(await _repository.GetAllRolesAsync(page, pageQuantity));
         }
 
@@ -134,7 +123,6 @@ namespace ICR.API.Controllers
         public async Task<ActionResult<RoleResponseDTO>> UpdateRole(long id, RolePatchDTO dto)
         {
             var result = await _repository.UpdateRoleAsync(id, dto);
-            if (result.Id == 0) return BadRequest(result);
             return Ok(result);
         }
 
@@ -142,7 +130,6 @@ namespace ICR.API.Controllers
         public async Task<ActionResult<RoleResponseDTO>> DeleteRole(long id)
         {
             var result = await _repository.DeleteRoleAsync(id);
-            if (result.Id == 0) return NotFound(result);
             return Ok(result);
         }
 
@@ -166,9 +153,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             return Ok(await _repository.GetRolesByUserIdAsync(userId, page, pageQuantity));
         }
 
@@ -178,9 +162,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             return Ok(await _repository.GetUsersByRoleIdAsync(roleId, page, pageQuantity));
         }
     }

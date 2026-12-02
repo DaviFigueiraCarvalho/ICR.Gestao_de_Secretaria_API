@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using System;
 using System.Linq;
 using ICR.Infra;
@@ -23,7 +25,14 @@ namespace ICR.Tests.Integration
         {
             // Opcional: Define ambiente como Testing para pular certas verificações no Program.cs
             builder.UseEnvironment("Testing");
+            Environment.SetEnvironmentVariable("ROOTUSERNAME", "root");
+            Environment.SetEnvironmentVariable("ROOTPASSWORD", "RootPass123!");
             Environment.SetEnvironmentVariable("JWT_KEY", "ChaveSecretaMuitoLongaParaTesteQueNãoVaiPraProducao32Bits");
+
+            builder.ConfigureServices(services =>
+            {
+                services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, TestIpStartupFilter>();
+            });
 
             builder.ConfigureServices(services =>
             {
@@ -85,7 +94,8 @@ namespace ICR.Tests.Integration
             var context = scope.ServiceProvider.GetRequiredService<ConnectionContext>();
             await context.Database.EnsureCreatedAsync(cancellationToken);
 
-            if (!context.Users.Any())
+            // Program.cs já cria o usuário root; o seed dos testes só depende de "admin" não existir
+            if (!context.Users.Any(u => u.Username == "admin"))
             {
                 // Criar phones opcionais para membros
                 Phone? adminPhone = null;
@@ -116,5 +126,23 @@ namespace ICR.Tests.Integration
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}
+
+namespace ICR.Tests.Integration
+{
+    // O TestServer não tem IP remoto; o teste informa um IP via header X-Test-Ip para o rate limit por IP
+    public class TestIpStartupFilter : Microsoft.AspNetCore.Hosting.IStartupFilter
+    {
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (ctx, nxt) =>
+            {
+                if (ctx.Request.Headers.TryGetValue("X-Test-Ip", out var ip) && !string.IsNullOrEmpty(ip))
+                    ctx.Connection.RemoteIpAddress = new System.Net.IPAddress(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(ip!)));
+                await nxt();
+            });
+            next(app);
+        };
     }
 }

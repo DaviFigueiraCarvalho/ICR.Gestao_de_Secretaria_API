@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model.FamilyAggregate;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
@@ -25,9 +25,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var families = await _repository.GetAsync(page, pageQuantity, search);
             return Ok(families);
         }
@@ -54,9 +51,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
             [FromQuery(Name = "querySearch")] string? search = null)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             var families = await _repository.GetFilteredAsync(
                 churchId,
                 cellId,
@@ -74,9 +68,6 @@ namespace ICR.API.Controllers
             [FromQuery(Name = "pageNumber")] int page = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
         {
-            if (page < 1) page = 1;
-            if (pageQuantity < 1) pageQuantity = 50;
-
             if (month < 1 || month > 12)
                 return BadRequest(new { message = "Invalid month" });
 
@@ -92,8 +83,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.AddAsync(dto);
 
-            if (result.Id == 0)
-                return BadRequest(result);
 
             return Ok(result);
         }
@@ -104,8 +93,6 @@ namespace ICR.API.Controllers
         {
             var updated = await _repository.UpdateAsync(id, dto);
 
-            if (updated == null)
-                return NotFound();
 
             return Ok(updated);
         }
@@ -116,8 +103,6 @@ namespace ICR.API.Controllers
         {
             var result = await _repository.DeleteAsync(id);
 
-            if (result.Id == 0)
-                return NotFound(result);
 
             return Ok(result);
         }

@@ -8,8 +8,8 @@ namespace ICR.Domain.Model.FederationAggregate
 {
     public enum FederationType
     {
-        ComissaoFederada = 0,
-        ComissaoIntegrada = 1
+        AreaFederada = 0,
+        AreaIntegrada = 1
     }
 
     [Table("federation")]
@@ -22,7 +22,7 @@ namespace ICR.Domain.Model.FederationAggregate
         [ForeignKey("MinisterId")]
         public long? MinisterId { get; set; } //Id do pastor responsável pela comissão federada
         public Minister? Minister { get; set; } // Pastor responsável pela comissão federada
-        public FederationType Type { get; set; } // Comissão Federada ou Comissão Integrada
+        public FederationType Type { get; set; } // Área Federada ou Área Integrada
         // Construtor principal
         public Federation(string name, long? ministerId, FederationType type)
         {

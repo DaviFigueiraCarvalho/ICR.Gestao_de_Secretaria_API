@@ -1,4 +1,4 @@
-using ICR.Domain.DTOs;
+using ICR.Application.DTOs;
 using ICR.Domain.Model;
 using Xunit;
 
@@ -76,7 +76,7 @@ namespace ICR.Tests.Unit
                 )
             );
 
-            Assert.Contains("obrigatório", ex.Message);
+            Assert.Contains("obrigatória", ex.Message);
         }
 
         [Fact]

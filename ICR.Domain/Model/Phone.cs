@@ -13,11 +13,11 @@ namespace ICR.Domain.Model
         /// - (00)90000-0000 - Telefone celular (11 dígitos)
         /// Também aceita variações sem formatação: 0000000000 ou 00900000000
         /// </summary>
-        public Country Country { get; private set; }
-        public string Number { get; private set; }              // Apenas dígitos: "11999999999"
-        public string DisplayFormat { get; private set; }       // Formato visual: "(11) 99999-9999"
-        public string InternationalFormat { get; private set; } // Formato internacional: "+55 11 99999-9999"
-        public string E164Format { get; private set; }          // Formato E.164: "+5511999999999"
+        public Country Country { get; private set; } = null!;
+        public string Number { get; private set; } = string.Empty;              // Apenas dígitos: "11999999999"
+        public string DisplayFormat { get; private set; } = string.Empty;       // Formato visual: "(11) 99999-9999"
+        public string InternationalFormat { get; private set; } = string.Empty; // Formato internacional: "+55 11 99999-9999"
+        public string E164Format { get; private set; } = string.Empty;          // Formato E.164: "+5511999999999"
 
         protected Phone() { }
 
