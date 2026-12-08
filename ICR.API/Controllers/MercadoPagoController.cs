@@ -24,18 +24,6 @@ namespace ICR.API.Controllers
             _logger = logger;
         }
 
-        // POST: api/mercadopago/checkout — gera o link de pagamento do repasse
-        [HttpPost("checkout")]
-        [Authorize]
-        public async Task<ActionResult<MercadoPagoCheckoutResponseDTO>> Checkout([FromBody] MercadoPagoCheckoutDTO dto)
-        {
-            if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
-                || !await _service.CanChargeAsync(userId, dto.ChurchId))
-                return Forbid();
-
-            return Ok(await _service.CreateCheckoutAsync(dto));
-        }
-
         // POST: api/mercadopago/webhook — chamado pelo Mercado Pago (sem JWT; autenticado pela assinatura)
         [HttpPost("webhook")]
         [AllowAnonymous]

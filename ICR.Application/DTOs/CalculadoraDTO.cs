@@ -18,6 +18,8 @@ namespace ICR.Application.DTOs
 
     public class CalculadoraRepasseDTO : CalculadoraValoresDTO
     {
+        /// <summary>Valor líquido digitado à mão (sem usar a calculadora). A taxa do Mercado Pago é somada na cobrança.</summary>
+        public decimal? ValorManual { get; set; }
 
         /// <summary>"pix" ou "card" (cartão de crédito à vista).</summary>
         public string Method { get; set; } = "pix";
@@ -62,6 +64,30 @@ namespace ICR.Application.DTOs
         public string PayerEmail { get; set; } = string.Empty;
         public string? CardToken { get; set; }
         public string? PaymentMethodId { get; set; }
+    }
+
+    /// <summary>Cálculo pré-preenchido guardado no cache do servidor até o pagamento ser confirmado.</summary>
+    public class CalculadoraRascunhoDTO
+    {
+        public Guid Id { get; set; }
+        public long ChurchId { get; set; }
+        public long Reference { get; set; }
+        public string ChurchName { get; set; } = string.Empty;
+        public string ReferenceName { get; set; } = string.Empty;
+        public decimal Arrecadacao { get; set; }
+        public decimal Aluguel { get; set; }
+        public decimal Luz { get; set; }
+        public decimal Agua { get; set; }
+        public decimal MaterialLimpeza { get; set; }
+        public decimal Iptu { get; set; }
+        public decimal Internet { get; set; }
+        public decimal Contador { get; set; }
+        public decimal Alarme { get; set; }
+        public decimal Reserva { get; set; }
+        public decimal ValorRepasse { get; set; }
+        /// <summary>true quando o valor foi digitado à mão (sem calculadora).</summary>
+        public bool Manual { get; set; }
+        public DateTime ExpiresAt { get; set; }
     }
 
     public class CalculadoraLinkStatusDTO

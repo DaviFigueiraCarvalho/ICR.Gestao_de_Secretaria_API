@@ -2,6 +2,7 @@ using ICR.Application.DTOs;
 using ICR.Domain.Exceptions;
 using ICR.Domain.Model.RepassAggregate;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Buffers.Text;
@@ -24,14 +25,22 @@ namespace ICR.Infra
         private readonly ConnectionContext _db;
         private readonly IConfiguration _config;
         private readonly ILogger<CalculadoraService> _logger;
+        private readonly RealtimeHub _hub;
 
-        public CalculadoraService(HttpClient http, ConnectionContext db, IConfiguration config, ILogger<CalculadoraService> logger)
+        public CalculadoraService(HttpClient http, ConnectionContext db, IConfiguration config, ILogger<CalculadoraService> logger, RealtimeHub hub, IMemoryCache cache)
         {
             _http = http;
             _db = db;
             _config = config;
             _logger = logger;
+            _hub = hub;
+            _cache = cache;
         }
+
+        private readonly IMemoryCache _cache;
+        private static readonly TimeSpan RascunhoTtl = TimeSpan.FromDays(7);
+        private static string Key(Guid id) => $"calc-rascunho:{id}";
+        private record RascunhoCache(CalculadoraRepasseDTO Dto, DateTime ExpiresAt);
 
         /// <summary>Mesma lógica da planilha: min(saldo, 15% da arrecadação), no mínimo 150.</summary>
         public static (decimal Reserva, decimal Repasse) Calcular(CalculadoraValoresDTO d)
@@ -48,7 +57,7 @@ namespace ICR.Infra
 
         private static decimal Round(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-        public async Task<CalculadoraRepasseResponseDTO> CriarAsync(CalculadoraRepasseDTO dto)
+        public async Task<CalculadoraRepasseResponseDTO> CriarAsync(CalculadoraRepasseDTO dto, Guid? stagingId = null)
         {
             var valores = new[] { dto.Arrecadacao, dto.Aluguel, dto.Luz, dto.Agua, dto.MaterialLimpeza, dto.Iptu, dto.Internet, dto.Contador, dto.Alarme };
             if (dto.Arrecadacao < 0)
@@ -72,7 +81,9 @@ namespace ICR.Infra
                 throw new NotFoundException($"A referência de ID:{dto.Reference} não existe");
             await EnsureNotPaidAsync(dto.ChurchId, dto.Reference);
 
-            var (reserva, repasse) = Calcular(dto);
+            if (dto.ValorManual is <= 0)
+                throw new BusinessRuleException("O valor deve ser maior que zero");
+            var (reserva, repasse) = dto.ValorManual is > 0 ? (0m, Round(dto.ValorManual.Value)) : Calcular(dto);
             var feeKey = method == "pix" ? "MP_FEE_PIX_PERCENT" : "MP_FEE_CARD_PERCENT";
             var fee = decimal.Parse(_config[feeKey] ?? (method == "pix" ? "0.99" : "4.98"), CultureInfo.InvariantCulture);
             var cobrado = Bruto(repasse, fee);
@@ -82,8 +93,8 @@ namespace ICR.Infra
                 ? new { id = "pix", type = "bank_transfer" }
                 : new { id = dto.PaymentMethodId, type = "credit_card", token = dto.CardToken, installments = 1 };
 
-            var paymentId = Guid.NewGuid();
-            var idempotencyKey = paymentId.ToString();
+            var paymentId = stagingId ?? Guid.NewGuid();
+            var idempotencyKey = Guid.NewGuid().ToString();
             var body = new
             {
                 type = "online",
@@ -171,116 +182,163 @@ namespace ICR.Infra
         }
 
         // ───────────── Link de pagamento (sem login) ─────────────
-        // O link é um token assinado (HMAC-SHA256 com JWT_KEY) que carrega igreja, referência, valores e validade.
-        // Não há tabela nova: adulterar qualquer valor invalida a assinatura.
-
-        private const int LinkValidityDays = 7;
-        private sealed record LinkPayload(long C, long R, decimal[] V, long E);
-
-        private byte[] LinkKey()
-        {
-            var secret = _config["JWT_KEY"];
-            if (string.IsNullOrWhiteSpace(secret))
-                throw new BusinessRuleException("Chave de assinatura do link não configurada (JWT_KEY)");
-            return Encoding.UTF8.GetBytes(secret);
-        }
-
-        private string SignLink(LinkPayload payload)
-        {
-            var body = Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(payload));
-            var sig = Base64Url.EncodeToString(HMACSHA256.HashData(LinkKey(), Encoding.ASCII.GetBytes(body)));
-            return $"{body}.{sig}";
-        }
-
-        private LinkPayload VerifyLink(string token)
-        {
-            var invalid = new BusinessRuleException("Link de pagamento inválido");
-            var parts = (token ?? string.Empty).Split('.');
-            if (parts.Length != 2) throw invalid;
-            try
-            {
-                var expected = HMACSHA256.HashData(LinkKey(), Encoding.ASCII.GetBytes(parts[0]));
-                if (!CryptographicOperations.FixedTimeEquals(expected, Base64Url.DecodeFromChars(parts[1]))) throw invalid;
-                var payload = JsonSerializer.Deserialize<LinkPayload>(Base64Url.DecodeFromChars(parts[0]));
-                if (payload?.V is not { Length: 9 }) throw invalid;
-                if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > payload.E)
-                    throw new BusinessRuleException("Este link expirou. Peça um novo à federação.");
-                return payload;
-            }
-            catch (Exception ex) when (ex is FormatException or JsonException) { throw invalid; }
-        }
-
-        private static CalculadoraValoresDTO ToValores(LinkPayload p) => new()
-        {
-            ChurchId = p.C, Reference = p.R, Arrecadacao = p.V[0], Aluguel = p.V[1], Luz = p.V[2], Agua = p.V[3],
-            MaterialLimpeza = p.V[4], Iptu = p.V[5], Internet = p.V[6], Contador = p.V[7], Alarme = p.V[8],
-        };
+        // O link carrega só o id (GUID impossível de adivinhar) de um cálculo guardado no cache da API.
+        // Quem tem o link paga sem login, na outra aplicação (subdomínio da calculadora).
 
         /// <summary>Gera o link para o tesoureiro pagar. A autorização (quem pode cobrar a igreja) é do controller.</summary>
-        public async Task<CalculadoraLinkResponseDTO> CriarLinkAsync(CalculadoraValoresDTO dto)
+        public async Task<CalculadoraLinkResponseDTO> CriarLinkAsync(CalculadoraRepasseDTO dto)
         {
-            var valores = new[] { dto.Arrecadacao, dto.Aluguel, dto.Luz, dto.Agua, dto.MaterialLimpeza, dto.Iptu, dto.Internet, dto.Contador, dto.Alarme };
-            if (dto.Arrecadacao < 0)
-                throw new BusinessRuleException("A arrecadação não pode ser negativa");
-            if (valores.Any(v => v < 0))
-                throw new BusinessRuleException("Os valores não podem ser negativos");
-
-            var church = await _db.Churches.AsNoTracking().FirstOrDefaultAsync(c => c.Id == dto.ChurchId)
-                ?? throw new NotFoundException($"A igreja de ID:{dto.ChurchId} não existe");
-            if (!church.IsActive)
-                throw new BusinessRuleException("A igreja está desativada");
-            if (!await _db.References.AnyAsync(r => r.Id == dto.Reference))
-                throw new NotFoundException($"A referência de ID:{dto.Reference} não existe");
-            await EnsureNotPaidAsync(dto.ChurchId, dto.Reference);
-
-            var (reserva, repasse) = Calcular(dto);
-            var expires = DateTimeOffset.UtcNow.AddDays(LinkValidityDays);
-            var token = SignLink(new LinkPayload(dto.ChurchId, dto.Reference, valores, expires.ToUnixTimeSeconds()));
-            return new CalculadoraLinkResponseDTO { Token = token, ExpiresAt = expires.UtcDateTime, Reserva = reserva, ValorRepasse = repasse };
+            var r = await CriarRascunhoAsync(dto);
+            return new CalculadoraLinkResponseDTO { Token = r.Id.ToString(), ExpiresAt = r.ExpiresAt, Reserva = r.Reserva, ValorRepasse = r.ValorRepasse };
         }
 
-        public async Task<CalculadoraLinkInfoDTO> LerLinkAsync(string token)
+        /// <summary>
+        /// Guarda o cálculo pré-preenchido no cache do servidor (7 dias) e devolve o id da rota de pagamento.
+        /// Nada vai para o banco aqui: o repasse e a calculadora só são gravados quando o pagamento é confirmado.
+        /// </summary>
+        public async Task<CalculadoraRascunhoDTO> CriarRascunhoAsync(CalculadoraRepasseDTO dto)
         {
-            var p = VerifyLink(token);
-            var v = ToValores(p);
-            var church = await _db.Churches.AsNoTracking().FirstOrDefaultAsync(c => c.Id == p.C)
-                ?? throw new NotFoundException("Igreja do link não encontrada");
-            var reference = await _db.References.AsNoTracking().FirstOrDefaultAsync(r => r.Id == p.R)
-                ?? throw new NotFoundException("Referência do link não encontrada");
-            var (reserva, repasse) = Calcular(v);
-            return new CalculadoraLinkInfoDTO
+            var valores = new[] { dto.Arrecadacao, dto.Aluguel, dto.Luz, dto.Agua, dto.MaterialLimpeza, dto.Iptu, dto.Internet, dto.Contador, dto.Alarme };
+            if (valores.Any(v => v < 0))
+                throw new BusinessRuleException("Os valores não podem ser negativos");
+            if (dto.ValorManual is <= 0)
+                throw new BusinessRuleException("O valor deve ser maior que zero");
+            if (dto.ValorManual == null && dto.Arrecadacao <= 0)
+                throw new BusinessRuleException("Informe a arrecadação do mês ou um valor manual");
+
+            await ValidarIgrejaReferenciaAsync(dto.ChurchId, dto.Reference);
+            // só os campos do cálculo ficam no rascunho (nada de dados de pagamento)
+            var guarded = new CalculadoraRepasseDTO
             {
-                ChurchId = p.C, Reference = p.R, Arrecadacao = v.Arrecadacao, Aluguel = v.Aluguel, Luz = v.Luz, Agua = v.Agua,
-                MaterialLimpeza = v.MaterialLimpeza, Iptu = v.Iptu, Internet = v.Internet, Contador = v.Contador, Alarme = v.Alarme,
-                ChurchName = church.Name, ReferenceName = reference.Name, Reserva = reserva, ValorRepasse = repasse,
-                ExpiresAt = DateTimeOffset.FromUnixTimeSeconds(p.E).UtcDateTime,
-                Paid = await _db.Repasses.AnyAsync(r => r.ChurchId == p.C && r.ReferenceId == p.R),
+                ChurchId = dto.ChurchId, Reference = dto.Reference, Arrecadacao = dto.Arrecadacao, Aluguel = dto.Aluguel, Luz = dto.Luz,
+                Agua = dto.Agua, MaterialLimpeza = dto.MaterialLimpeza, Iptu = dto.Iptu, Internet = dto.Internet,
+                Contador = dto.Contador, Alarme = dto.Alarme, ValorManual = dto.ValorManual,
+            };
+            var id = Guid.NewGuid();
+            var expires = DateTime.UtcNow.Add(RascunhoTtl);
+            _cache.Set(Key(id), new RascunhoCache(guarded, expires), RascunhoTtl);
+            return await MontarRascunhoAsync(id, guarded, expires);
+        }
+
+        public async Task<CalculadoraRascunhoDTO> LerRascunhoAsync(Guid id)
+        {
+            var r = LerCache(id);
+            await ValidarIgrejaReferenciaAsync(r.Dto.ChurchId, r.Dto.Reference);
+            return await MontarRascunhoAsync(id, r.Dto, r.ExpiresAt);
+        }
+
+        /// <summary>Igreja do rascunho (para checar a permissão antes de ler/pagar).</summary>
+        public long ChurchDoRascunho(Guid id) => LerCache(id).Dto.ChurchId;
+
+        public async Task<CalculadoraRepasseResponseDTO> PagarRascunhoAsync(Guid id, CalculadoraLinkPagarDTO body)
+        {
+            var d = LerCache(id).Dto;
+
+            // O id do cálculo é também o id da cobrança pendente: evita duas orders para o mesmo cálculo
+            var anterior = await _db.MercadoPagoPayments.FirstOrDefaultAsync(p => p.Id == id);
+            if (anterior != null)
+            {
+                if (anterior.RegisteredAt == null && anterior.Status is not ("failed" or "canceled" or "expired" or "refunded"))
+                    throw new BusinessRuleException("Já existe um pagamento em andamento para este cálculo");
+                if (anterior.RegisteredAt == null) { _db.MercadoPagoPayments.Remove(anterior); await _db.SaveChangesAsync(); } // tentativa recusada: libera nova
+            }
+
+            d.Method = body.Method;
+            d.PayerEmail = body.PayerEmail;
+            d.CardToken = body.CardToken;
+            d.PaymentMethodId = body.PaymentMethodId;
+            // O cálculo continua no cache até o pagamento ser confirmado; aí vira repasse no banco e sai do cache
+            return await CriarAsync(d, id);
+        }
+
+        private RascunhoCache LerCache(Guid id) =>
+            _cache.TryGetValue(Key(id), out RascunhoCache? r) && r != null
+                ? r : throw new NotFoundException("Este cálculo expirou ou não existe. Refaça o cálculo.");
+
+        private async Task ValidarIgrejaReferenciaAsync(long churchId, long referenceId)
+        {
+            var church = await _db.Churches.AsNoTracking().FirstOrDefaultAsync(c => c.Id == churchId)
+                ?? throw new NotFoundException($"A igreja de ID:{churchId} não existe");
+            if (!church.IsActive)
+                throw new BusinessRuleException("A igreja está desativada");
+            if (!await _db.References.AnyAsync(r => r.Id == referenceId))
+                throw new NotFoundException($"A referência de ID:{referenceId} não existe");
+            await EnsureNotPaidAsync(churchId, referenceId);
+        }
+
+        private async Task<CalculadoraRascunhoDTO> MontarRascunhoAsync(Guid id, CalculadoraRepasseDTO d, DateTime expires)
+        {
+            var church = await _db.Churches.AsNoTracking().FirstAsync(c => c.Id == d.ChurchId);
+            var reference = await _db.References.AsNoTracking().FirstAsync(r => r.Id == d.Reference);
+            var (reserva, repasse) = d.ValorManual is > 0 ? (0m, Round(d.ValorManual.Value)) : Calcular(d);
+            return new CalculadoraRascunhoDTO
+            {
+                Id = id, ChurchId = d.ChurchId, Reference = d.Reference, ChurchName = church.Name, ReferenceName = reference.Name,
+                Arrecadacao = d.Arrecadacao, Aluguel = d.Aluguel, Luz = d.Luz, Agua = d.Agua, MaterialLimpeza = d.MaterialLimpeza,
+                Iptu = d.Iptu, Internet = d.Internet, Contador = d.Contador, Alarme = d.Alarme,
+                Reserva = reserva, ValorRepasse = repasse, Manual = d.ValorManual is > 0, ExpiresAt = expires,
             };
         }
 
-        public async Task<CalculadoraRepasseResponseDTO> PagarLinkAsync(string token, CalculadoraLinkPagarDTO body)
+        private sealed record Pago(long ChurchId, long Reference, long RepassId);
+        private static string PagoKey(Guid id) => $"calc-pago:{id}";
+
+        private static Guid ParseToken(string token) =>
+            Guid.TryParse(token, out var id) ? id : throw new BusinessRuleException("Link de pagamento inválido");
+
+        public async Task<CalculadoraLinkInfoDTO> LerLinkAsync(string token)
         {
-            var v = ToValores(VerifyLink(token));
-            return await CriarAsync(new CalculadoraRepasseDTO
+            var id = ParseToken(token);
+            if (!_cache.TryGetValue(Key(id), out RascunhoCache? _) && _cache.TryGetValue(PagoKey(id), out Pago? pago) && pago != null)
             {
-                ChurchId = v.ChurchId, Reference = v.Reference, Arrecadacao = v.Arrecadacao, Aluguel = v.Aluguel, Luz = v.Luz,
-                Agua = v.Agua, MaterialLimpeza = v.MaterialLimpeza, Iptu = v.Iptu, Internet = v.Internet, Contador = v.Contador,
-                Alarme = v.Alarme, Method = body.Method, PayerEmail = body.PayerEmail, CardToken = body.CardToken,
-                PaymentMethodId = body.PaymentMethodId,
-            });
+                // já pago: o cálculo saiu do cache e virou repasse no banco
+                var church = await _db.Churches.AsNoTracking().FirstAsync(c => c.Id == pago.ChurchId);
+                var reference = await _db.References.AsNoTracking().FirstAsync(r => r.Id == pago.Reference);
+                return new CalculadoraLinkInfoDTO { ChurchId = pago.ChurchId, Reference = pago.Reference, ChurchName = church.Name, ReferenceName = reference.Name, Paid = true };
+            }
+            var d = await LerRascunhoAsync(id);
+            return new CalculadoraLinkInfoDTO
+            {
+                ChurchId = d.ChurchId, Reference = d.Reference, Arrecadacao = d.Arrecadacao, Aluguel = d.Aluguel, Luz = d.Luz, Agua = d.Agua,
+                MaterialLimpeza = d.MaterialLimpeza, Iptu = d.Iptu, Internet = d.Internet, Contador = d.Contador, Alarme = d.Alarme,
+                ChurchName = d.ChurchName, ReferenceName = d.ReferenceName, Reserva = d.Reserva, ValorRepasse = d.ValorRepasse,
+                ExpiresAt = d.ExpiresAt, Paid = false,
+            };
         }
 
-        public Task<CalculadoraLinkStatusDTO> StatusLinkAsync(string token)
+        public Task<CalculadoraRepasseResponseDTO> PagarLinkAsync(string token, CalculadoraLinkPagarDTO body) =>
+            PagarRascunhoAsync(ParseToken(token), body);
+
+        public async Task<CalculadoraLinkStatusDTO> StatusLinkAsync(string token)
         {
-            var p = VerifyLink(token);
-            return StatusAsync(p.C, p.R);
+            var id = ParseToken(token);
+            if (_cache.TryGetValue(Key(id), out RascunhoCache? r) && r != null)
+                return await StatusAsync(r.Dto.ChurchId, r.Dto.Reference);
+            if (_cache.TryGetValue(PagoKey(id), out Pago? pago) && pago != null)
+                return new CalculadoraLinkStatusDTO { Paid = true, RepassId = pago.RepassId };
+            throw new NotFoundException("Este link expirou ou não existe.");
         }
 
         /// <summary>O repasse dessa igreja/referência já foi registrado? (usado para esperar a confirmação do Pix)</summary>
         public async Task<CalculadoraLinkStatusDTO> StatusAsync(long churchId, long referenceId)
         {
-            var id = await _db.Repasses.AsNoTracking().Where(r => r.ChurchId == churchId && r.ReferenceId == referenceId)
+            Task<long?> Find() => _db.Repasses.AsNoTracking().Where(r => r.ChurchId == churchId && r.ReferenceId == referenceId)
                 .Select(r => (long?)r.Id).FirstOrDefaultAsync();
+
+            var id = await Find();
+            if (id == null)
+            {
+                // Não depende só do webhook (que não chega em localhost/atrasa): consulta no MP as orders ainda pendentes
+                var orders = await _db.MercadoPagoPayments.AsNoTracking()
+                    .Where(p => p.ChurchId == churchId && p.ReferenceId == referenceId && p.OrderId != null && p.RegisteredAt == null)
+                    .OrderByDescending(p => p.CreatedAt).Select(p => p.OrderId!).Take(3).ToListAsync();
+                foreach (var orderId in orders)
+                {
+                    try { await HandleOrderNotificationAsync(orderId); }
+                    catch (Exception ex) { _logger.LogWarning(ex, "Falha ao consultar a order {Id} no Mercado Pago", orderId); }
+                }
+                id = await Find();
+            }
             return new CalculadoraLinkStatusDTO { Paid = id != null, RepassId = id };
         }
 
@@ -346,6 +404,8 @@ namespace ICR.Infra
             else
                 repass.SetAmount(repass.Amount + p.Repasse);
 
+            // Valor digitado à mão não passa pela calculadora: só o repasse é registrado
+            if (d.ValorManual == null)
             _db.Calculadoras.Add(new Calculadora
             {
                 Repass = repass,
@@ -355,8 +415,14 @@ namespace ICR.Infra
                 ValorRepasse = p.Repasse, ValorCobrado = p.Cobrado, MetodoPagamento = p.Metodo,
                 MercadoPagoOrderId = pending.OrderId, MercadoPagoStatus = "processed",
             });
+            // Pago: o cálculo pendente (Payload) deixa de existir; o que vale agora são o repasse e a calculadora
+            _db.MercadoPagoPayments.Remove(pending);
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
+            // Pago: sai do cache e fica só um marcador (7 dias) para o link mostrar "já pago"
+            _cache.Remove(Key(pending.Id));
+            _cache.Set(PagoKey(pending.Id), new Pago(pending.ChurchId, pending.ReferenceId, repass.Id), RascunhoTtl);
+            _hub.Publish("repasses", "calculadora");
             return repass.Id;
         }
     }

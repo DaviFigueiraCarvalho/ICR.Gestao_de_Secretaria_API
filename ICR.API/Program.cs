@@ -31,7 +31,10 @@ public partial class Program
         builder.Services.AddScoped<AuthService>();
 
         // Add services to the container
-        builder.Services.AddControllers(o => o.Filters.Add<ICR.API.PagingFilter>());
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<ICR.Infra.RealtimeHub>();
+        builder.Services.AddHostedService<ICR.API.PendingOrdersWorker>();
+        builder.Services.AddControllers(o => { o.Filters.Add<ICR.API.PagingFilter>(); o.Filters.Add<ICR.API.PublishChangesFilter>(); });
         builder.Services.AddExceptionHandler<ICR.API.DomainExceptionHandler>();
         builder.Services.AddProblemDetails();
 
