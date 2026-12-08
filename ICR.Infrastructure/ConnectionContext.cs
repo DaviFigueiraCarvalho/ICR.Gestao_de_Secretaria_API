@@ -26,6 +26,8 @@ namespace ICR.Infra
         public DbSet<UserRole> UserRoles => Set<UserRole>();
         public DbSet<Repass> Repasses => Set<Repass>();
         public DbSet<Reference> References => Set<Reference>();
+        public DbSet<MercadoPagoPayment> MercadoPagoPayments => Set<MercadoPagoPayment>();
+        public DbSet<Calculadora> Calculadoras => Set<Calculadora>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -182,6 +184,22 @@ namespace ICR.Infra
                 .WithMany()
                 .HasForeignKey(r => r.ReferenceId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MercadoPagoPayment>(e =>
+            {
+                e.HasOne(p => p.Church).WithMany().HasForeignKey(p => p.ChurchId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(p => p.Reference).WithMany().HasForeignKey(p => p.ReferenceId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(p => p.MercadoPagoPaymentId);
+                e.HasIndex(p => p.OrderId);
+                e.Property(p => p.Amount).HasPrecision(18, 2);
+            });
+
+            modelBuilder.Entity<Calculadora>(e =>
+            {
+                e.HasOne(c => c.Repass).WithMany().HasForeignKey(c => c.RepassId).OnDelete(DeleteBehavior.Restrict);
+                foreach (var p in typeof(Calculadora).GetProperties().Where(p => p.PropertyType == typeof(decimal)))
+                    e.Property(p.Name).HasPrecision(18, 2);
+            });
 
             modelBuilder.Entity<UserRole>()
              .HasKey(ur => new { ur.UserId, ur.RoleId });

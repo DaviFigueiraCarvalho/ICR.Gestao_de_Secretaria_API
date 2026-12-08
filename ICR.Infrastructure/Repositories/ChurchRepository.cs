@@ -104,7 +104,7 @@ namespace ICR.Infra.Data.Repositories
         {
             return await _context.Churches
                 .AsNoTracking()
-                .Where(c => c.IsActive)
+                .Where(c => c.IsActive && c.Id == id)
                 .Include(c => c.Federation)
                 .Include(c => c.Minister)
                     .ThenInclude(m => m!.Member)

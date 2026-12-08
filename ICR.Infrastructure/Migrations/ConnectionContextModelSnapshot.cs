@@ -222,6 +222,139 @@ namespace ICR.Infrastructure.Migrations
                     b.ToTable("minister");
                 });
 
+            modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.Calculadora", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Agua")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Alarme")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Aluguel")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Arrecadacao")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Contador")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Internet")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Iptu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Luz")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("MaterialLimpeza")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("MercadoPagoOrderId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MercadoPagoStatus")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MetodoPagamento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("RepassId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Reserva")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("ValorCobrado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("ValorRepasse")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepassId");
+
+                    b.ToTable("calculadora");
+                });
+
+            modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.MercadoPagoPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("CheckoutUrl")
+                        .HasColumnType("text");
+
+                    b.Property<long>("ChurchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("MercadoPagoPaymentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OrderId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Payload")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreferenceId")
+                        .HasColumnType("text");
+
+                    b.Property<long>("ReferenceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChurchId");
+
+                    b.HasIndex("MercadoPagoPaymentId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("ReferenceId");
+
+                    b.ToTable("mercadopago_payment");
+                });
+
             modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.Reference", b =>
                 {
                     b.Property<long>("Id")
@@ -686,6 +819,36 @@ namespace ICR.Infrastructure.Migrations
                     b.Navigation("Address");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.Calculadora", b =>
+                {
+                    b.HasOne("ICR.Domain.Model.RepassAggregate.Repass", "Repass")
+                        .WithMany()
+                        .HasForeignKey("RepassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Repass");
+                });
+
+            modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.MercadoPagoPayment", b =>
+                {
+                    b.HasOne("ICR.Domain.Model.ChurchAggregate.Church", "Church")
+                        .WithMany()
+                        .HasForeignKey("ChurchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ICR.Domain.Model.RepassAggregate.Reference", "Reference")
+                        .WithMany()
+                        .HasForeignKey("ReferenceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Church");
+
+                    b.Navigation("Reference");
                 });
 
             modelBuilder.Entity("ICR.Domain.Model.RepassAggregate.Repass", b =>

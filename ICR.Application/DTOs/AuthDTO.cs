@@ -6,10 +6,16 @@ using System.Text;
 namespace ICR.Application.DTOs
 {
 
+    public class RefreshRequestDTO
+    {
+        public string RefreshToken { get; set; } = null!;
+    }
+
     public class AuthRequestDTO
     {
         public string Username { get; set; } = null!;
         public string Password { get; set; } = null!;
+        public bool RememberMe { get; set; }
     }
 
 
@@ -24,6 +30,7 @@ namespace ICR.Application.DTOs
             public long? FederationId { get; set; }
             public string? MemberName { get; set; }
             public string Token { get; set; } = null!;
+            public string? RefreshToken { get; set; }
         }
 
     }

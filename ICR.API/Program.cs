@@ -204,6 +204,16 @@ public partial class Program
         builder.Services.AddTransient<IRepassRepository, RepassRepository>();
         builder.Services.AddTransient<IUserRoleRepository, UserRoleRepository>();
         builder.Services.AddTransient<IDashboardRepository, DashboardRepository>();
+        builder.Services.AddHttpClient<CalculadoraService>(c =>
+        {
+            c.BaseAddress = new Uri("https://api.mercadopago.com");
+            c.Timeout = TimeSpan.FromSeconds(30);
+        });
+        builder.Services.AddHttpClient<MercadoPagoService>(c =>
+        {
+            c.BaseAddress = new Uri("https://api.mercadopago.com");
+            c.Timeout = TimeSpan.FromSeconds(30);
+        });
 
 
         // JWT
@@ -232,7 +242,9 @@ public partial class Program
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(key),
                 ValidateIssuer = false,
-                ValidateAudience = false
+                // O refresh token (aud=refresh) não pode ser usado como access token
+                ValidateAudience = true,
+                ValidAudience = TokenService.AccessAudience
             };
         });
 

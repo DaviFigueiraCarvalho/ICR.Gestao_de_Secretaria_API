@@ -35,6 +35,35 @@ namespace ICR.Tests.Integration
         }
 
         [Fact]
+        public async Task LembreDeMim_RefreshRenovaSessao_ERefreshTokenNaoVaiComoAccessToken()
+        {
+            var login = await _client.PostAsJsonAsync("/api/v1/auth/login",
+                new { Username = "admin", Password = "Password123!", RememberMe = true });
+            var first = await login.Content.ReadFromJsonAsync<AuthResponseSimulada>();
+            Assert.False(string.IsNullOrEmpty(first!.RefreshToken));
+
+            // Sem "lembre de mim" não há refresh token
+            var semLembrar = await _client.PostAsJsonAsync("/api/v1/auth/login",
+                new { Username = "admin", Password = "Password123!" });
+            Assert.Null((await semLembrar.Content.ReadFromJsonAsync<AuthResponseSimulada>())!.RefreshToken);
+
+            var refresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new { first.RefreshToken });
+            Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+            var renewed = await refresh.Content.ReadFromJsonAsync<AuthResponseSimulada>();
+            Assert.StartsWith("Bearer ", renewed!.Token);
+
+            // O refresh token não autentica rotas protegidas; o access token sim
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", first.RefreshToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/federations/1")).StatusCode);
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", renewed.Token.Replace("Bearer ", ""));
+            Assert.NotEqual(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/federations/1")).StatusCode);
+
+            // Lixo é recusado
+            var ruim = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new { RefreshToken = "x.y.z" });
+            Assert.Equal(HttpStatusCode.Unauthorized, ruim.StatusCode);
+        }
+
+        [Fact]
         public async Task Login_ComCredenciaisInvalidas_DeveRetornarUnauthorized()
         {
             // Arrange: Senha incorreta
@@ -151,6 +180,7 @@ namespace ICR.Tests.Integration
         private class AuthResponseSimulada
         {
             public string Token { get; set; } = string.Empty;
+            public string? RefreshToken { get; set; }
         }
 
         // Método auxiliar para obter um token rapidamente dado um usuário e senha previstos no banco de dados de testes

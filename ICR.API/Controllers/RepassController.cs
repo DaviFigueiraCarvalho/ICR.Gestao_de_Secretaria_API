@@ -134,8 +134,7 @@ namespace ICR.API.Controllers
 
         // GET: api/repasses/references
         [HttpGet("references")]
-        [Authorize]
-        [AuthorizeScope(UserModel.UserScope.NATIONAL)]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<Reference>>> GetAllRefences(
             [FromQuery(Name = "pageNumber")] int pageNumber = 1,
             [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
