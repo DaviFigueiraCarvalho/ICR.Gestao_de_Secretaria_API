@@ -41,6 +41,8 @@ namespace ICR.API.Controllers
             [FromQuery] string? search = null)
         {
             var federations = await _repository.GetAllFederationsAsync(page, pageQuantity, search);
+            // Anônimo: só id/nome. Autenticado: inclui tipo e ministro.
+            if (User.Identity?.IsAuthenticated == true) return Ok(federations);
             return Ok(federations.Select(f => new { f.Id, f.Name }));
         }
 

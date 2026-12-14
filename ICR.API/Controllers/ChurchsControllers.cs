@@ -1,4 +1,4 @@
-using ICR.API.Authorization;
+﻿using ICR.API.Authorization;
 using ICR.Application.DTOs;
 using ICR.Domain.Model.ChurchAggregate;
 using ICR.Domain.Model.UserRoleAgreggate;
@@ -24,9 +24,11 @@ namespace ICR.API.Controllers
             _repository = repository;
         }
 
-        // Projeção pública: sem dados do ministro
-        private static object ToPublic(ChurchResponseDto c) =>
-            new { c.Id, c.Name, c.Address, c.FederationId, c.FederationName };
+        // Anônimo: sem dados do ministro. Autenticado: resposta completa.
+        private object ToPublic(ChurchResponseDto c) =>
+            User.Identity?.IsAuthenticated == true
+                ? c
+                : new { c.Id, c.Name, c.Address, c.FederationId, c.FederationName };
 
         // GET: api/churches?pageNumber=1&pageQuantity=10
         [HttpGet]

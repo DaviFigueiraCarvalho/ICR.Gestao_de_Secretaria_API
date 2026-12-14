@@ -421,6 +421,12 @@ namespace ICR.Infra.Data.Repositories
             if (minister == null)
                 throw new NotFoundException($"O ministro de ID:{id} não existe");
 
+            // FK Restrict em Church/Federation: sem esta checagem o banco rejeita e vira 500
+            if (await _context.Churches.AnyAsync(c => c.MinisterId == id))
+                throw new BusinessRuleException("Não é possível excluir: o ministro está vinculado a uma igreja. Remova o vínculo antes.");
+            if (await _context.Federations.AnyAsync(f => f.MinisterId == id))
+                throw new BusinessRuleException("Não é possível excluir: o ministro está vinculado a uma federação. Remova o vínculo antes.");
+
             _context.Ministers.Remove(minister);
             await _context.SaveChangesAsync();
 
