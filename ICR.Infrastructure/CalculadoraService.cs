@@ -95,15 +95,25 @@ namespace ICR.Infra
 
             var paymentId = stagingId ?? Guid.NewGuid();
             var idempotencyKey = Guid.NewGuid().ToString();
-            var body = new
+            var reference = await _db.References.AsNoTracking().Where(r => r.Id == dto.Reference).Select(r => r.Name).FirstAsync();
+            var body = new Dictionary<string, object>
             {
-                type = "online",
-                processing_mode = "automatic",
-                total_amount = amount,
-                external_reference = $"calc-{paymentId}",
-                payer = new { email = dto.PayerEmail },
-                transactions = new { payments = new[] { new { amount, payment_method = paymentMethod } } },
+                ["type"] = "online",
+                ["processing_mode"] = "automatic",
+                ["capture_mode"] = "automatic_async", // compatível com 3DS
+                ["total_amount"] = amount,
+                ["external_reference"] = $"calc-{paymentId}",
+                ["statement_descriptor"] = _config["MP_STATEMENT_DESCRIPTOR"] ?? "ICR REPASSE", // máx. 22 caracteres na fatura
+                ["payer"] = new { email = dto.PayerEmail },
+                ["items"] = new[]
+                {
+                    new { title = $"Repasse {reference} - {church.Name}", unit_price = amount, quantity = 1 },
+                },
+                ["transactions"] = new { payments = new[] { new { amount, payment_method = paymentMethod } } },
             };
+            // ponytail: com "required" o 3DS pode devolver action_required (desafio) e o front ainda não trata; por isso opt-in.
+            if (method == "card" && _config["MP_LIABILITY_SHIFT"] == "required")
+                body["config"] = new { online = new { transaction_security = new { validation = "on_fraud_risk", liability_shift = "required" } } };
 
             var token = _config["MP_ACCESS_TOKEN"];
             if (string.IsNullOrWhiteSpace(token))
@@ -112,6 +122,7 @@ namespace ICR.Infra
             using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/orders");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Headers.Add("X-Idempotency-Key", idempotencyKey);
+            if (!string.IsNullOrWhiteSpace(dto.DeviceId)) request.Headers.Add("X-meli-session-id", dto.DeviceId);
             request.Content = JsonContent.Create(body);
 
             using var response = await _http.SendAsync(request);
@@ -247,6 +258,7 @@ namespace ICR.Infra
             d.PayerEmail = body.PayerEmail;
             d.CardToken = body.CardToken;
             d.PaymentMethodId = body.PaymentMethodId;
+            d.DeviceId = body.DeviceId;
             // O cálculo continua no cache até o pagamento ser confirmado; aí vira repasse no banco e sai do cache
             return await CriarAsync(d, id);
         }

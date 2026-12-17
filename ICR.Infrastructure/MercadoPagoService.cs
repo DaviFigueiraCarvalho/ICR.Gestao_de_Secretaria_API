@@ -88,6 +88,7 @@ namespace ICR.Infra
                     }
                 },
                 ["external_reference"] = payment.Id.ToString(),
+                ["statement_descriptor"] = _config["MP_STATEMENT_DESCRIPTOR"] ?? "ICR REPASSE",
             };
 
             var apiUrl = _config["API_PUBLIC_URL"]?.TrimEnd('/');

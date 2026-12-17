@@ -28,6 +28,8 @@ namespace ICR.Application.DTOs
         public string? CardToken { get; set; }
         /// <summary>Cartão: bandeira (visa, master, elo...).</summary>
         public string? PaymentMethodId { get; set; }
+        /// <summary>Device ID gerado pelo MercadoPago.js (MP_DEVICE_SESSION_ID); vai no header X-meli-session-id.</summary>
+        public string? DeviceId { get; set; }
     }
 
     /// <summary>Referência ainda não repassada por uma igreja.</summary>
@@ -64,6 +66,7 @@ namespace ICR.Application.DTOs
         public string PayerEmail { get; set; } = string.Empty;
         public string? CardToken { get; set; }
         public string? PaymentMethodId { get; set; }
+        public string? DeviceId { get; set; }
     }
 
     /// <summary>Cálculo pré-preenchido guardado no cache do servidor até o pagamento ser confirmado.</summary>
