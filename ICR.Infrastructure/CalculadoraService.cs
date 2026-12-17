@@ -91,7 +91,8 @@ namespace ICR.Infra
 
             object paymentMethod = method == "pix"
                 ? new { id = "pix", type = "bank_transfer" }
-                : new { id = dto.PaymentMethodId, type = "credit_card", token = dto.CardToken, installments = 1 };
+                : new { id = dto.PaymentMethodId, type = "credit_card", token = dto.CardToken, installments = 1,
+                    statement_descriptor = _config["MP_STATEMENT_DESCRIPTOR"] ?? "ICR REPASSE" }; // fatura do cartão, máx. 22 caracteres
 
             var paymentId = stagingId ?? Guid.NewGuid();
             var idempotencyKey = Guid.NewGuid().ToString();
@@ -103,7 +104,6 @@ namespace ICR.Infra
                 ["capture_mode"] = "automatic_async", // compatível com 3DS
                 ["total_amount"] = amount,
                 ["external_reference"] = $"calc-{paymentId}",
-                ["statement_descriptor"] = _config["MP_STATEMENT_DESCRIPTOR"] ?? "ICR REPASSE", // máx. 22 caracteres na fatura
                 ["payer"] = new { email = dto.PayerEmail },
                 ["items"] = new[]
                 {
