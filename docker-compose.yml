@@ -19,6 +19,15 @@ services:
       ROOTUSERNAME: ${ROOTUSERNAME:-admin}
       ROOTPASSWORD: ${ROOTPASSWORD:-admin123}
 
+      # Mercado Pago (repasse automático)
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-https://api.icravivalista.com.br}
+      FRONTEND_URL: ${FRONTEND_URL:-https://app.icravivalista.com.br}
+      MP_FEE_PIX_PERCENT: ${MP_FEE_PIX_PERCENT:-0.99}
+      MP_FEE_CARD_PERCENT: ${MP_FEE_CARD_PERCENT:-4.98}
+
       BASE_DOMAIN: ${BASE_DOMAIN:-icravivalista.com.br}
       Cors__AllowedOrigins__0: https://app.${BASE_DOMAIN:-icravivalista.com.br}
 
