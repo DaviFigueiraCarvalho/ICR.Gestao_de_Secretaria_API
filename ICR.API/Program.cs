@@ -66,6 +66,21 @@ public partial class Program
                     });
             });
 
+            // Telas públicas de requisitar cadastro: freia quem tentar listar os membros nome a nome
+            options.AddPolicy("Cadastro", context =>
+            {
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                    ip,
+                    partition => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                    {
+                        AutoReplenishment = true,
+                        PermitLimit = 20,
+                        QueueLimit = 0,
+                        Window = TimeSpan.FromMinutes(1)
+                    });
+            });
+
             options.AddPolicy("Login", context =>
             {
                 var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -209,6 +224,8 @@ public partial class Program
         builder.Services.AddTransient<IMinisterRepository, MinisterRepository>();
         builder.Services.AddTransient<IRepassRepository, RepassRepository>();
         builder.Services.AddTransient<IUserRoleRepository, UserRoleRepository>();
+        builder.Services.AddTransient<AccessRequestRepository>();
+        builder.Services.AddSingleton<AccessRequestStore>();
         builder.Services.AddTransient<IDashboardRepository, DashboardRepository>();
         builder.Services.AddHttpClient<CalculadoraService>(c =>
         {
