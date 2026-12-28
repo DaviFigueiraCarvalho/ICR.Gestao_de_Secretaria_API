@@ -1,10 +1,12 @@
+using ICR.Domain.Model.RepassAggregate;
 using ICR.Infra;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace ICR.API
 {
     /// <summary>
-    /// A cada 30s consulta no Mercado Pago as orders ainda pendentes (últimas 48h) e registra as aprovadas,
+    /// A cada 30s consulta no Mercado Pago todas as orders ainda não registradas e registra as aprovadas,
     /// sem depender do webhook nem de alguém com a tela aberta.
     /// </summary>
     public class PendingOrdersWorker : BackgroundService
@@ -12,6 +14,12 @@ namespace ICR.API
         private readonly IServiceScopeFactory _scopes;
         private readonly IConfiguration _config;
         private readonly ILogger<PendingOrdersWorker> _logger;
+
+        // Sem limite de idade e sem lista de status "pendentes": só sai da consulta quem registrou ou morreu no MP.
+        // "processed" sem RegisteredAt = o registro falhou no meio e precisa ser refeito.
+        public static readonly Expression<Func<MercadoPagoPayment, bool>> Pendentes = p =>
+            p.OrderId != null && p.RegisteredAt == null
+            && p.Status != "canceled" && p.Status != "expired" && p.Status != "failed" && p.Status != "refunded";
 
         public PendingOrdersWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<PendingOrdersWorker> logger)
         {
@@ -38,10 +46,8 @@ namespace ICR.API
         {
             using var scope = _scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ConnectionContext>();
-            var since = DateTime.UtcNow.AddHours(-48);
             var orders = await db.MercadoPagoPayments.AsNoTracking()
-                .Where(p => p.OrderId != null && p.RegisteredAt == null && p.CreatedAt > since
-                    && (p.Status == "action_required" || p.Status == "created" || p.Status == "processing" || p.Status == "pending"))
+                .Where(Pendentes)
                 .Select(p => p.OrderId!).ToListAsync(ct);
 
             foreach (var orderId in orders)

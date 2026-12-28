@@ -385,16 +385,15 @@ namespace ICR.Infra
             // Qualquer status que não seja "processed" (failed, canceled, expired...) não cria nada
             if (status != "processed") return;
             var cobrado = JsonSerializer.Deserialize<Pendente>(pending.Payload!)!.Cobrado;
+            if (paid <= 0) return;
+            // Pagou menos que o cobrado: registra assim mesmo, pelo valor exato pago
             if (paid < cobrado)
-            {
-                _logger.LogWarning("Order {Id} paga com {Paid} < cobrado {Amount}; repasse NÃO registrado.", orderId, paid, cobrado);
-                return;
-            }
-            await RegisterAsync(pending.Id);
+                _logger.LogWarning("Order {Id} paga com {Paid} < cobrado {Amount}; repasse registrado pelo valor pago.", orderId, paid, cobrado);
+            await RegisterAsync(pending.Id, paid < cobrado ? paid : null);
         }
 
         /// <summary>Pagamento confirmado: cria/soma o Repass e salva a Calculadora com o RepassId. Idempotente.</summary>
-        private async Task<long?> RegisterAsync(Guid paymentId)
+        private async Task<long?> RegisterAsync(Guid paymentId, decimal? valorParcial = null)
         {
             await using var tx = await _db.Database.BeginTransactionAsync();
 
@@ -408,13 +407,14 @@ namespace ICR.Infra
             var pending = await _db.MercadoPagoPayments.FirstAsync(p => p.Id == paymentId);
             var p = JsonSerializer.Deserialize<Pendente>(pending.Payload!)!;
             var d = p.Dto;
+            var valorRepasse = valorParcial ?? p.Repasse;
 
             // Soma ao repasse existente da igreja/referência (igual ao fluxo do checkout) ou cria um novo
             var repass = await _db.Repasses.FirstOrDefaultAsync(r => r.ChurchId == pending.ChurchId && r.ReferenceId == pending.ReferenceId);
             if (repass == null)
-                _db.Repasses.Add(repass = new Repass(pending.ChurchId, pending.ReferenceId, p.Repasse));
+                _db.Repasses.Add(repass = new Repass(pending.ChurchId, pending.ReferenceId, valorRepasse));
             else
-                repass.SetAmount(repass.Amount + p.Repasse);
+                repass.SetAmount(repass.Amount + valorRepasse);
 
             // Valor digitado à mão não passa pela calculadora: só o repasse é registrado
             if (d.ValorManual == null)
@@ -424,7 +424,7 @@ namespace ICR.Infra
                 Arrecadacao = d.Arrecadacao, Aluguel = d.Aluguel, Luz = d.Luz, Agua = d.Agua,
                 MaterialLimpeza = d.MaterialLimpeza, Iptu = d.Iptu, Internet = d.Internet,
                 Contador = d.Contador, Alarme = d.Alarme, Reserva = p.Reserva,
-                ValorRepasse = p.Repasse, ValorCobrado = p.Cobrado, MetodoPagamento = p.Metodo,
+                ValorRepasse = valorRepasse, ValorCobrado = valorParcial ?? p.Cobrado, MetodoPagamento = p.Metodo,
                 MercadoPagoOrderId = pending.OrderId, MercadoPagoStatus = "processed",
             });
             // Pago: o cálculo pendente (Payload) deixa de existir; o que vale agora são o repasse e a calculadora
