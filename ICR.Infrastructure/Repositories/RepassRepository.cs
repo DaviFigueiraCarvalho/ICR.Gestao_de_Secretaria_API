@@ -79,10 +79,7 @@ namespace ICR.Infra.Repositories
                 .Include(r => r.Church)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(r => r.Church!.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => r => DbSearch.Matches(r.Church!.Name, term));
 
             return await query
                 .OrderBy(r => r.Id)

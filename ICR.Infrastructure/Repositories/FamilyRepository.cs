@@ -109,10 +109,7 @@ namespace ICR.Infra.Data.Repositories
                 .Include(f => f.Woman)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(x => x.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => x => DbSearch.Matches(x.Name, term));
 
             var families = await query
                 .OrderBy(f => f.Id)
@@ -173,11 +170,7 @@ namespace ICR.Infra.Data.Repositories
             {
                 query = query.Where(f => f.CellId == cellId.Value);
             }
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var normalizedSearch = search.Trim().ToLower();
-                query = query.Where(f => f.Name.ToLower().Contains(normalizedSearch));
-            }
+            query = query.Search(search, term => f => DbSearch.Matches(f.Name, term));
 
             var families = await query
                 .OrderBy(f => f.Id)

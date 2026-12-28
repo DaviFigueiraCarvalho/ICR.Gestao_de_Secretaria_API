@@ -84,10 +84,7 @@ namespace ICR.Infra.Repositories
                 .Include(f => f.Minister)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(f => f.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => f => DbSearch.Matches(f.Name, term));
 
             return await query
                 .OrderBy(f => f.Id)

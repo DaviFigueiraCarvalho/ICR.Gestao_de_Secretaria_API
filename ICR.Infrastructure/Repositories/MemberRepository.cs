@@ -34,10 +34,7 @@ namespace ICR.Infra.Data.Repositories
                     .ThenInclude(f => f!.Woman)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(x => x.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => x => DbSearch.Matches(x.Name, term));
 
             var members = await query
                 .OrderBy(m => m.Id)
@@ -114,11 +111,7 @@ namespace ICR.Infra.Data.Repositories
 
             query = ApplyScopeFilters(query, federationId, churchId, cellId);
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var normalizedSearch = search.Trim().ToLower();
-                query = query.Where(m => m.Name.ToLower().Contains(normalizedSearch));
-            }
+            query = query.Search(search, term => m => DbSearch.Matches(m.Name, term));
 
             var members = await query
                 .OrderBy(m => m.Id)

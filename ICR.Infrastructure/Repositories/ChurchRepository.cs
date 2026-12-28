@@ -132,10 +132,7 @@ namespace ICR.Infra.Data.Repositories
                     .ThenInclude(m => m!.Member)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(c => c.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => c => DbSearch.Matches(c.Name, term));
 
             return await query
                 .OrderBy(c => c.Id)
@@ -169,11 +166,7 @@ namespace ICR.Infra.Data.Repositories
                     .ThenInclude(m => m!.Member)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var normalizedSearch = search.Trim().ToLower();
-                query = query.Where(c => c.Name.ToLower().Contains(normalizedSearch));
-            }
+            query = query.Search(search, term => c => DbSearch.Matches(c.Name, term));
 
             return await query
                 .OrderBy(c => c.Id)

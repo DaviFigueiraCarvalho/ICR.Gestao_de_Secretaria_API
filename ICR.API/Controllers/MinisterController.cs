@@ -69,9 +69,10 @@ namespace ICR.API.Controllers
         public async Task<ActionResult<IEnumerable<MinisterResponseDTO>>> GetByChurch(
             long churchId,
             [FromQuery(Name = "pageNumber")] int page = 1,
-            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50)
+            [FromQuery(Name = "pageQuantity")] int pageQuantity = 50,
+            [FromQuery(Name = "querySearch")] string? search = null)
         {
-            var ministers = await _repository.GetByChurchIdAsync(churchId, page, pageQuantity);
+            var ministers = await _repository.GetByChurchIdAsync(churchId, page, pageQuantity, search);
             return Ok(ministers);
         }
 

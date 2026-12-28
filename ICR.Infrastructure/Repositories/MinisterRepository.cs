@@ -165,10 +165,7 @@ namespace ICR.Infra.Data.Repositories
                 .AsNoTracking()
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(m => m.Member!.Name.ToLower().Contains(search.ToLower()));
-            }
+            query = query.Search(search, term => m => DbSearch.Matches(m.Member!.Name, term));
 
             var ministers = await query
                 .OrderBy(m => m.Id)
@@ -240,7 +237,7 @@ namespace ICR.Infra.Data.Repositories
         // ============================
         // GET BY CHURCH
         // ============================
-        public async Task<IEnumerable<MinisterResponseDTO>> GetByChurchIdAsync(long churchId, int page = 1, int pageSize = 50)
+        public async Task<IEnumerable<MinisterResponseDTO>> GetByChurchIdAsync(long churchId, int page = 1, int pageSize = 50, string? search = null)
         {
             var ministers = await BaseQuery()
                 .AsNoTracking()
@@ -249,6 +246,7 @@ namespace ICR.Infra.Data.Repositories
                     m.Member!.Family != null &&
                     m.Member!.Family.ChurchId == churchId
                 )
+                .Search(search, term => m => DbSearch.Matches(m.Member!.Name, term))
                 .OrderBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)

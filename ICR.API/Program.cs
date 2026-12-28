@@ -190,6 +190,9 @@ public partial class Program
         if (!string.IsNullOrWhiteSpace(port))
             Environment.SetEnvironmentVariable("ASPNETCORE_URLS", $"http://0.0.0.0:{port}");
 
+        // Limiar da busca aproximada (operador <% do pg_trgm; o padrão 0.6 quase não perdoa erro)
+        connectionString = new NpgsqlConnectionStringBuilder(connectionString) { Options = "-c pg_trgm.word_similarity_threshold=0.4" }.ConnectionString;
+
         builder.Services.AddDbContext<ConnectionContext>(options =>
             options.UseNpgsql(connectionString)
         );

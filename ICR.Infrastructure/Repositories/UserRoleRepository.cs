@@ -128,13 +128,9 @@ namespace ICR.Infra.Data.Repositories
                 .AsNoTracking()
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var normalizedSearch = search.Trim().ToLower();
-                query = query.Where(u =>
-                    u.Username.ToLower().Contains(normalizedSearch) ||
-                    (u.Member != null && u.Member!.Name.ToLower().Contains(normalizedSearch)));
-            }
+            query = query.Search(search, term => u =>
+                    DbSearch.Matches(u.Username, term) ||
+                    (u.Member != null && DbSearch.Matches(u.Member!.Name, term)));
 
             return await query
                 .OrderBy(u => u.Id)
@@ -176,17 +172,13 @@ namespace ICR.Infra.Data.Repositories
                     u.Member!.Family != null &&
                     u.Member!.Family.CellId == cellId.Value);
             }
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var normalizedSearch = search.Trim().ToLower();
-                query = query.Where(u =>
-                    u.Username.ToLower().Contains(normalizedSearch) ||
-                    (u.Member != null && u.Member!.Name.ToLower().Contains(normalizedSearch)) ||
+            query = query.Search(search, term => u =>
+                    DbSearch.Matches(u.Username, term) ||
+                    (u.Member != null && DbSearch.Matches(u.Member!.Name, term)) ||
                     (u.Member != null && u.Member!.Family != null &&
-                        u.Member!.Family.Church!.Name.ToLower().Contains(normalizedSearch)) ||
+                        DbSearch.Matches(u.Member!.Family.Church!.Name, term)) ||
                     (u.Member != null && u.Member!.Family != null &&
-                        u.Member!.Family.Cell!.Name.ToLower().Contains(normalizedSearch)));
-            }
+                        DbSearch.Matches(u.Member!.Family.Cell!.Name, term)));
 
             return await query
                 .OrderBy(u => u.Id)
