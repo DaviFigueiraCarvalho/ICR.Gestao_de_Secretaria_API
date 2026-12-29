@@ -82,7 +82,8 @@ namespace ICR.Infra.Repositories
             query = query.Search(search, term => r => DbSearch.Matches(r.Church!.Name, term));
 
             return await query
-                .OrderBy(r => r.Id)
+                .OrderByRelevance(search, term => r => DbSearch.Rank(r.Church!.Name, term), r => r.Church!.Name)
+                .ThenBy(r => r.Id)
                 .Skip((pageNumber - 1) * pageQuantity)
                 .Take(pageQuantity)
                 .Select(r => new RepassResponseDTO

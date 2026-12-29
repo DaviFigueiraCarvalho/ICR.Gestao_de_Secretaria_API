@@ -34,6 +34,7 @@ namespace ICR.Infra
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.HasDbFunction(typeof(DbSearch).GetMethod(nameof(DbSearch.Matches))!).HasName("icr_search");
+            modelBuilder.HasDbFunction(typeof(DbSearch).GetMethod(nameof(DbSearch.Rank))!).HasName("icr_rank");
 
             // =======================
             // USER

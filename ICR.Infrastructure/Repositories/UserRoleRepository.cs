@@ -133,7 +133,8 @@ namespace ICR.Infra.Data.Repositories
                     (u.Member != null && DbSearch.Matches(u.Member!.Name, term)));
 
             return await query
-                .OrderBy(u => u.Id)
+                .OrderByRelevance(search, term => u => Math.Max(DbSearch.Rank(u.Username, term), DbSearch.Rank(u.Member!.Name, term)), u => u.Member!.Name)
+                .ThenBy(u => u.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(u => new UserResponseDTO
@@ -181,7 +182,8 @@ namespace ICR.Infra.Data.Repositories
                         DbSearch.Matches(u.Member!.Family.Cell!.Name, term)));
 
             return await query
-                .OrderBy(u => u.Id)
+                .OrderByRelevance(search, term => u => Math.Max(DbSearch.Rank(u.Username, term), DbSearch.Rank(u.Member!.Name, term)), u => u.Member!.Name)
+                .ThenBy(u => u.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(u => new UserResponseDTO

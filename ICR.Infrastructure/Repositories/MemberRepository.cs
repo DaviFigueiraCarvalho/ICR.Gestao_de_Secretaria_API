@@ -37,7 +37,8 @@ namespace ICR.Infra.Data.Repositories
             query = query.Search(search, term => x => DbSearch.Matches(x.Name, term));
 
             var members = await query
-                .OrderBy(m => m.Id)
+                .OrderByRelevance(search, term => m => DbSearch.Rank(m.Name, term), m => m.Name)
+                .ThenBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
@@ -114,7 +115,8 @@ namespace ICR.Infra.Data.Repositories
             query = query.Search(search, term => m => DbSearch.Matches(m.Name, term));
 
             var members = await query
-                .OrderBy(m => m.Id)
+                .OrderByRelevance(search, term => m => DbSearch.Rank(m.Name, term), m => m.Name)
+                .ThenBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

@@ -168,7 +168,8 @@ namespace ICR.Infra.Data.Repositories
             query = query.Search(search, term => m => DbSearch.Matches(m.Member!.Name, term));
 
             var ministers = await query
-                .OrderBy(m => m.Id)
+                .OrderByRelevance(search, term => m => DbSearch.Rank(m.Member!.Name, term), m => m.Member!.Name)
+                .ThenBy(m => m.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

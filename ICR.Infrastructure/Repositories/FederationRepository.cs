@@ -87,7 +87,8 @@ namespace ICR.Infra.Repositories
             query = query.Search(search, term => f => DbSearch.Matches(f.Name, term));
 
             return await query
-                .OrderBy(f => f.Id)
+                .OrderByRelevance(search, term => f => DbSearch.Rank(f.Name, term), f => f.Name)
+                .ThenBy(f => f.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(f => new FederationResponseDTO

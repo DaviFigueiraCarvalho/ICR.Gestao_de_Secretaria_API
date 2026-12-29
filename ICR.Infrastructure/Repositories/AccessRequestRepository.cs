@@ -40,7 +40,7 @@ namespace ICR.Infra.Data.Repositories
 
             return await Eligible()
                 .Search(name, term => m => DbSearch.Matches(m.Name, term))
-                .OrderBy(m => m.Name)
+                .OrderByRelevance(name, term => m => DbSearch.Rank(m.Name, term), m => m.Name)
                 .Take(MaximumCandidates)
                 .Select(m => new AccessCandidateDTO(m.Id, m.Name, m.Family!.Church.Name, m.Family.Cell.Name))
                 .ToListAsync();

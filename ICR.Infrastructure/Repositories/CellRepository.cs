@@ -91,7 +91,8 @@ namespace ICR.Infra.Data.Repositories
             query = query.Search(search, term => c => DbSearch.Matches(c.Name, term));
 
             return await query
-                .OrderBy(c => c.Id)
+                .OrderByRelevance(search, term => c => DbSearch.Rank(c.Name, term), c => c.Name)
+                .ThenBy(c => c.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(c => new CellResponseDTO
@@ -129,7 +130,8 @@ namespace ICR.Infra.Data.Repositories
             query = query.Search(search, term => c => DbSearch.Matches(c.Name, term));
 
             return await query
-                .OrderBy(c => c.Id)
+                .OrderByRelevance(search, term => c => DbSearch.Rank(c.Name, term), c => c.Name)
+                .ThenBy(c => c.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(c => new CellResponseDTO
