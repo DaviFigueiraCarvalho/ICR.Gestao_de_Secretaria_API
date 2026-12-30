@@ -43,14 +43,16 @@ namespace ICR.API.Controllers
         }
 
         // GET: api/churches/{id}
+        // Liberado como a listagem: o usuário de igreja precisa ler o nome da própria igreja.
         [HttpGet("{id:long}")]
+        [AllowAnonymous]
         public async Task<ActionResult<ChurchResponseDto>> GetById(long id)
         {
             var church = await _repository.GetByIdAsync(id);
             if (church == null)
                 return NotFound();
 
-            return Ok(church);
+            return Ok(ToPublic(church));
         }
 
         // GET: api/churches/federation/{federationId}
